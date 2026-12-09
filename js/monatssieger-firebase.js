@@ -32,6 +32,13 @@ async function start() {
     import(SDK + 'firebase-firestore-lite.js')
   ]);
   const db = fs.getFirestore(initializeApp(FIREBASE_KONFIG));
+  // Seite „Mitglieder": vorbereitete Steckbriefe freischalten, sobald jemand in der
+  // Mitspielerliste (Spieltag-App, mitspieler/Liste) als Mitglied angehakt ist
+  if (window.mgMitspielerAbgleich) {
+    fs.getDoc(fs.doc(db, 'mitspieler', 'Liste')).then(function (d) {
+      if (d.exists()) window.mgMitspielerAbgleich((d.data() || {}).Mitspieler || []);
+    }).catch(function (err) { console.warn('Mitspielerliste nicht geladen:', err); });
+  }
   const snap = await fs.getDocs(fs.query(fs.collection(db, 'homepage_beitraege'), fs.where('seite', '==', 'int-spielbetrieb')));
   const neu = [];
   snap.docs.forEach(function (d) {

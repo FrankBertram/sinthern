@@ -1,7 +1,9 @@
 // Seite „Mitglieder": Steckbrief-Kacheln aus window.MITGLIEDER,
 // Erfolge (Monatssiege, Clubmeister) aus window.MONATSSIEGER
 (function () {
-  var LISTE = (window.MITGLIEDER || []).slice();
+  // Einträge mit „firebase" erst zeigen, wenn sie in der Mitspielerliste als Mitglied stehen
+  var ALLE = (window.MITGLIEDER || []).slice();
+  var LISTE = ALLE.filter(function (m) { return !m.firebase; });
   var SIEGER = window.MONATSSIEGER || {};
   var CLUB = window.CLUBMEISTER || {};
   var raster = document.getElementById('mgRaster');
@@ -53,7 +55,7 @@
     var marken = [];
     if (m.amt) marken.push('<span class="mg-marke mg-amt">' + esc(m.amt) + '</span>');
     if (seit.getFullYear() === 1992) marken.push('<span class="mg-marke mg-gruender">Gründungsmitglied</span>');
-    if (jahre < 1) marken.push('<span class="mg-marke mg-neu">Neu im Club</span>');
+    if (jahre < 1) marken.push('<span class="mg-marke mg-neu">' + esc(m.marke || 'Neu im Club') + '</span>');
 
     var foto = m.bild && !m.keinFoto
       ? '<a class="mg-foto lightbox" href="' + esc(m.original || m.bild) + '"><img src="' + esc(m.bild) +
@@ -102,5 +104,20 @@
   });
   // nach dem Nachladen aus der Redaktion (js/monatssieger-firebase.js)
   window.mgNeuZeichnen = function () { zeige(aktuelleSortierung); };
+  // Abgleich mit der Mitspielerliste (Firebase mitspieler/Liste, js/monatssieger-firebase.js):
+  // [{ name: 'Dietze, Ingo', mitglied: true, eintritt: '2027-01-01' }, …]
+  window.mgMitspielerAbgleich = function (mitspieler) {
+    var neu = ALLE.filter(function (m) {
+      if (!m.firebase || LISTE.indexOf(m) >= 0) return false;
+      var f = mitspieler.find(function (x) { return x && x.name === m.firebase && x.mitglied === true; });
+      if (!f) return false;
+      var t = String(f.eintritt || '').split('-');
+      if (t.length === 3) m.seit = t[2] + '.' + t[1] + '.' + t[0];
+      return true;
+    });
+    if (!neu.length) return;
+    LISTE = LISTE.concat(neu);
+    zeige(aktuelleSortierung);
+  };
   zeige('name');
 })();

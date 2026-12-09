@@ -1,7 +1,10 @@
 // Mitglieder des 1. Sintherner Skatclubs – Daten für die Steckbrief-Kacheln (mitglieder.html)
 // Felder: vorname, name, ort, jahrgang, seit (TT.MM.JJJJ), bild (optional, Porträt 4:5),
 //         original (optional, großes Foto für die Lightbox), amt (optional),
-//         auch (optional: andere Schreibweisen in den Monatssieger-Daten)
+//         auch (optional: andere Schreibweisen in den Monatssieger-Daten),
+//         firebase (optional: Name wie in der Mitspielerliste „Nachname, Vorname" – der Steckbrief
+//                   erscheint nur, wenn dort „Mitglied" angehakt ist; „seit" kommt dann aus dem Eintritt),
+//         marke (optional: eigenes Schild statt „Neu im Club")
 // Neues Mitglied: Zeile kopieren und anpassen. Ohne Foto werden die Initialen gezeigt.
 window.MITGLIEDER = [
   { vorname: 'Frank', name: 'Bertram', ort: 'Pulheim', jahrgang: 1967, seit: '12.03.2024', amt: 'Spielleiter und Mannschaftsführer',
@@ -14,6 +17,9 @@ window.MITGLIEDER = [
     bild: 'bilder/mitglieder/brand.jpg', original: 'bilder/foto-neues-mitglied-jo-brand-img_0502-high.jpg' },
   { vorname: 'Heinz', name: 'Bühl', ort: 'Frechen', jahrgang: 1956, seit: '01.08.2022',
     bild: 'bilder/mitglieder/buehl.jpg', original: 'bilder/monatssieger-januar-h-b-hl-img_8693-high.jpg' },
+  // Ingo Dietze: früheres Mitglied (Clubmeister 2002 und 2006), Wiedereintritt evtl. zum 01.01.2027.
+  // Erscheint erst, wenn er in der Mitspielerliste (Spieltag-App) als Mitglied angehakt ist.
+  { vorname: 'Ingo', name: 'Dietze', ort: '', jahrgang: null, seit: '01.01.2027', firebase: 'Dietze, Ingo', marke: 'Wieder dabei' },
   { vorname: 'Kai', name: 'Faßbender', ort: 'Bergheim', jahrgang: 1966, seit: '26.03.2024',
     bild: 'bilder/mitglieder/fassbender.jpg', original: 'bilder/kai-fa-bender-high.jpg' },
   { vorname: 'Harry', name: 'Gebhardt', ort: 'Frechen-Königsdorf', jahrgang: 1959, seit: '14.01.2025',
