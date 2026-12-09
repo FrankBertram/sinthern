@@ -1,6 +1,6 @@
 // Redaktion: Beiträge mit Datum, Text und Fotos anlegen, ändern, löschen (Firebase).
 // Schreiben dürfen der Admin und Redakteure (homepage_redakteure/{uid}), siehe firestore.rules.
-import { FIREBASE_KONFIG, SDK, SEITEN, beitragHtml, datumDeutsch, esc } from './beitraege-gemeinsam.js';
+import { FIREBASE_KONFIG, SDK, SEITEN, beitragHtml, datumDeutsch, esc } from './beitraege-gemeinsam.js?v=2026120403';
 
 const [{ initializeApp }, fs, au] = await Promise.all([
   import(SDK + 'firebase-app.js'),
@@ -244,7 +244,7 @@ function formularDaten() {
   const zusatz = b.text;
   b.seite = 'int-spielbetrieb';
   b.monatssieger = { jahr: jahr, monat: monat, platz: platz, hinweis: $('redMsHinweis').value.trim(), zusatz: zusatz };
-  b.titel = (monat === 12 ? 'Clubmeister ' + jahr : 'Monatssieger ' + MONATE[monat - 1] + ' ' + jahr) +
+  b.titel = (monat === 12 ? 'Clubmeister ' + jahr : 'Monatssieger ' + MONATE[monat - 1]) +
     (platz[0] ? ' ' + platz[0].name : '');
   b.text = platz.map(function (p, i) {
     return 'Platz ' + (i + 1) + ' ' + p.name + ' ' + p.punkte.toLocaleString('de-DE') + ' Pkt.';

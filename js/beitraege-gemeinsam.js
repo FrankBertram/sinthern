@@ -40,6 +40,23 @@ function absaetze(text) {
     .join('');
 }
 
+// Überschrift: bei Monatssiegern ohne Jahr, das steht schon in der Jahresüberschrift der Seite
+// (ältere Einträge haben „Monatssieger November 2026 …" gespeichert)
+export function anzeigeTitel(b) {
+  var t = String(b.titel || '');
+  return b.monatssieger ? t.replace(/^(Monatssieger\s+\S+)\s+\d{4}\b/, '$1') : t;
+}
+
+// Monatssieger: Platzierungen in Spalten (Platz | Name | Punkte), danach Hinweis und Zusatztext
+function platzierungen(ms) {
+  var zeilen = ms.platz.map(function (p, i) {
+    return '<tr><td>Platz ' + (i + 1) + '</td><td>' + esc(p.name) + '</td><td>' +
+      esc(Number(p.punkte || 0).toLocaleString('de-DE')) + ' Pkt.</td></tr>';
+  }).join('');
+  return '<table class="beitrag-platz"><tbody>' + zeilen + '</tbody></table>' +
+    (ms.hinweis ? absaetze('(' + ms.hinweis + ')') : '') + absaetze(ms.zusatz);
+}
+
 // HTML eines Beitrags im Stil der bestehenden Seiten (Text links, Fotos rechts).
 // Fotos als Platzhalter <figure data-bild="id">, die das Anzeigeskript nachlädt.
 export function beitragHtml(b) {
@@ -48,8 +65,8 @@ export function beitragHtml(b) {
   }).join('');
   var text = '<div class="text">' +
     '<p class="beitrag-datum">' + esc(datumDeutsch(b.datum)) + '</p>' +
-    (b.titel ? '<p class="beitrag-titel"><strong>' + esc(b.titel) + '</strong></p>' : '') +
-    absaetze(b.text) + '</div>';
+    (b.titel ? '<p class="beitrag-titel"><strong>' + esc(anzeigeTitel(b)) + '</strong></p>' : '') +
+    (b.monatssieger && (b.monatssieger.platz || []).length ? platzierungen(b.monatssieger) : absaetze(b.text)) + '</div>';
   var inhalt = bilder
     ? '<div class="spalten"><div class="spalte" style="--w:50%">' + text + '</div>' +
       '<div class="spalte" style="--w:50%">' + bilder + '</div></div>'

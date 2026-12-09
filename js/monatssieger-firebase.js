@@ -43,8 +43,13 @@ async function start() {
       inVereinsgeschichte(jahr, ms.platz);
     }
     MS[jahr] = MS[jahr] || {};
-    if (MS[jahr][monat]) return; // fest eingetragen
-    const e = { platz: ms.platz.map(function (p) { return [p.name, Number(p.punkte) || 0]; }) };
+    const fest = MS[jahr][monat];
+    if (fest) {
+      // fest eingetragen: Platzierung bleibt, fehlendes Foto kommt aus der Redaktion
+      if (!fest.bild && !fest.kein && (b.bilder || [])[0]) neu.push({ e: fest, bild: b.bilder[0] });
+      return;
+    }
+    const e ={ platz: ms.platz.map(function (p) { return [p.name, Number(p.punkte) || 0]; }) };
     if (ms.hinweis) e.hinweis = ms.hinweis;
     if (monat === 12) e.clubmeister = true;
     MS[jahr][monat] = e;

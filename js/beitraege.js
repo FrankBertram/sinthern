@@ -2,7 +2,7 @@
 // einsortiert nach Datum unter der passenden Jahresüberschrift; in der Chronik im passenden Jahr.
 // Beiträge, die schon fest in der Seite stehen (<article id="b-…">, übernommen mit
 // _werkzeug/beitraege_uebernehmen.py), werden nicht doppelt angezeigt.
-import { FIREBASE_KONFIG, SDK, SEITEN, beitragHtml } from './beitraege-gemeinsam.js';
+import { FIREBASE_KONFIG, SDK, SEITEN, beitragHtml } from './beitraege-gemeinsam.js?v=2026120403';
 
 const seite = (location.pathname.split('/').pop() || 'index.html').replace(/\.html$/, '') || 'index';
 const istChronik = seite === 'chronik';

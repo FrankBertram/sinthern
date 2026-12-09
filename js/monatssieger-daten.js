@@ -16,7 +16,6 @@ window.MONATSSIEGER = {
     8:  { platz: [['Peter Schwarz', 3335], ['Norbert Josek', 3264], ['Norbert Bleckmann', 3137]], bild: 'bilder/foto-monatssieger-august-peter-schwarzimg_0958-high.jpg' },
     9:  { platz: [['Norbert Josek', 3692], ['Kurt Langer', 3637], ['Martin Mauelshagen', 3413]], bild: 'bilder/monatssieger9-sept-26-norbert-josek-img_1122-high.jpg' },
     10: { platz: [['Kai Faßbender', 3459], ['Michael Hetz', 3392], ['Frank Bertram', 3350]], bild: 'bilder/monatssieger10-oktober-26-kai-fa-bender-img_1127-high.jpg' },
-    11: { platz: [['Norbert Bleckmann', 3447], ['Herbert Schekerka', 3427], ['Bodo Holtkamp', 3350]] }
   },
   2025: {
     1:  { platz: [['Heinz Bühl', 3449], ['Harry Gebhardt', 3419], ['Frank Bertram', 3284]], bild: 'bilder/monatssieger-januar-h-b-hl-img_8693-high.jpg' },
