@@ -466,3 +466,55 @@ mark.ergaenzen { background: #ffe066; color: #000; padding: 0 4px; border-radius
 .red-ms-platz { display: grid; grid-template-columns: 70px 1fr 130px; gap: 8px; align-items: center; font-weight: 700; }
 .red-ms-platz input { font: inherit; font-size: 19px; font-weight: 400; padding: 10px 12px; border: 1px solid #9cc; border-radius: 6px; color: #000; background: #fff; min-width: 0; }
 @media (max-width: 480px) { .red-ms-platz { grid-template-columns: 1fr 110px; } .red-ms-platz span { grid-column: 1 / -1; } }
+
+/* ---------- Termine (termine.html) ---------- */
+.tm-seite { max-width: 1150px; margin: 0 auto; }
+.tm-titel { font-size: 34px; font-weight: 700; margin: 0 0 6px; }
+.tm-ort { font-size: 18px; margin: 0 0 22px; }
+.tm-raster { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; }
+.tm-karte, .tm-kontakt {
+  background: #fff; color: #1b2b33; border-radius: 10px; overflow: hidden;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .18); padding: 0 18px 16px;
+}
+.tm-karte h2, .tm-kontakt h2 {
+  margin: 0 -18px 14px; padding: 10px 18px; background: var(--blau); color: #fff; font-size: 21px;
+}
+.tm-liste { list-style: none; margin: 0; padding: 0; }
+.tm-termin { display: flex; gap: 14px; align-items: center; padding: 8px 0; border-bottom: 1px solid #e3eef2; }
+.tm-termin:last-child { border-bottom: 0; }
+.tm-datum {
+  flex: 0 0 64px; text-align: center; border-radius: 8px; padding: 5px 0;
+  background: #dfeef4; color: var(--blau); line-height: 1.15;
+}
+.tm-wt { display: block; font-size: 13px; font-weight: 600; text-transform: uppercase; }
+.tm-dm { display: block; font-size: 19px; font-weight: 700; }
+.tm-was strong { display: block; font-size: 18px; }
+.tm-was span { font-size: 15px; color: #4a5c66; }
+.tm-p .tm-datum { background: #4caac9; color: #fff; }
+.tm-jhv .tm-datum { background: var(--blau); color: #fff; }
+.tm-unter { margin: 0 0 12px; font-size: 16px; }
+.tm-spieltage { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.tm-spieltage li {
+  position: relative; text-align: center; border: 1px solid #cfe2ea; border-radius: 8px; padding: 5px 2px 6px; line-height: 1.15;
+}
+.tm-nr { display: block; font-size: 12px; color: #6b7d86; }
+.tm-tag { font-size: 18px; font-weight: 700; }
+.tm-mon { font-size: 15px; margin-left: 3px; }
+.tm-spieltage .tm-preis { background: #4caac9; border-color: #4caac9; color: #fff; }
+.tm-spieltage .tm-preis .tm-nr { color: #fff; }
+.tm-hin { display: block; font-size: 11px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tm-legende { margin: 12px 0 0; font-size: 14px; color: #4a5c66; display: flex; align-items: center; gap: 6px; }
+.tm-punkt { width: 14px; height: 14px; border-radius: 4px; background: #4caac9; display: inline-block; }
+.tm-folgt { margin: 0; font-size: 16px; }
+.tm-kontakt { margin-top: 20px; }
+.tm-kontakt p { font-size: 17px; }
+.tm-tel { display: flex; flex-wrap: wrap; gap: 10px 24px; }
+.tm-tel a { color: var(--blau); font-weight: 700; text-decoration: none; font-size: 19px; }
+@media (max-width: 800px) {
+  .tm-raster { grid-template-columns: minmax(0, 1fr); }
+  .tm-titel { font-size: 28px; }
+}
+@media (max-width: 400px) {
+  .tm-spieltage { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.tm-zentral .tm-datum { background: var(--blau); color: #fff; }
