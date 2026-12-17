@@ -58,17 +58,20 @@ function platzierungen(ms) {
 }
 
 // Gestaltung eines Beitrags (aus dem Entwurfsmodus der Redaktion):
-// layout = { anordnung: 'rechts' | 'links' | 'unten' | 'titel', text: 25…75 (Breite des Textes in %),
+// layout = { anordnung: 'rechts' | 'links' | 'beidseitig' | 'unten' | 'titel', text: Breite des Textes in %
+//            (25…75, bei 'beidseitig' 30…60 in der Mitte, die Fotos je zur Hälfte links und rechts),
 //            groessen: ['klein' | 'mittel' | 'gross', …] (je Foto, Reihenfolge wie bilder) }
 // Beiträge ohne layout sehen aus wie bisher (Text links 50 %, Fotos rechts untereinander).
-export const ANORDNUNGEN = ['rechts', 'links', 'unten', 'titel'];
+export const ANORDNUNGEN = ['rechts', 'links', 'beidseitig', 'unten', 'titel'];
 export const GROESSEN = ['klein', 'mittel', 'gross'];
 export function layoutVon(b) {
   var l = b.layout || {};
   var n = (b.bilder || []).length;
+  var anordnung = ANORDNUNGEN.indexOf(l.anordnung) >= 0 ? l.anordnung : 'rechts';
+  var beide = anordnung === 'beidseitig';
   return {
-    anordnung: ANORDNUNGEN.indexOf(l.anordnung) >= 0 ? l.anordnung : 'rechts',
-    text: Math.min(75, Math.max(25, Number(l.text) || 50)),
+    anordnung: anordnung,
+    text: Math.min(beide ? 60 : 75, Math.max(beide ? 30 : 25, Number(l.text) || (beide ? 40 : 50))),
     groessen: Array.from({ length: n }, function (_, i) {
       var g = (l.groessen || [])[i];
       return GROESSEN.indexOf(g) >= 0 ? g : 'gross';
@@ -98,16 +101,27 @@ export function beitragHtml(b) {
       '<div class="spalte" style="--w:50%">' + ids.map(function (id, i) { return figur(id, i, 'bild links beitrag-bild'); }).join('') + '</div></div>';
   } else {
     var l = layoutVon(b);
-    var fotos = function (von) {
-      var teil = ids.slice(von);
-      return teil.length ? '<div class="beitrag-fotos">' + teil.map(function (id, j) {
-        return figur(id, von + j, 'beitrag-bild gr-' + l.groessen[von + j]);
+    // nummern: Positionen der Fotos in b.bilder
+    var fotosAus = function (nummern) {
+      return nummern.length ? '<div class="beitrag-fotos">' + nummern.map(function (i) {
+        return figur(ids[i], i, 'beitrag-bild gr-' + l.groessen[i]);
       }).join('') + '</div>' : '';
+    };
+    var fotos = function (von) {
+      return fotosAus(ids.map(function (_, i) { return i; }).slice(von));
     };
     if (l.anordnung === 'unten') {
       inhalt = text + fotos(0);
     } else if (l.anordnung === 'titel') {
       inhalt = '<div class="beitrag-titelbild">' + figur(ids[0], 0, 'beitrag-bild gr-gross') + '</div>' + text + fotos(1);
+    } else if (l.anordnung === 'beidseitig') {
+      // Fotos abwechselnd links (1., 3., …) und rechts (2., 4., …), Text in der Mitte
+      var nr = ids.map(function (_, i) { return i; });
+      var seite = 'style="--w:' + (100 - l.text) / 2 + '%"';
+      inhalt = '<div class="spalten beitrag-spalten" data-anordnung="beidseitig">' +
+        '<div class="spalte beitrag-fotospalte" ' + seite + '>' + fotosAus(nr.filter(function (i) { return i % 2 === 0; })) + '</div>' +
+        '<div class="spalte beitrag-textspalte" style="--w:' + l.text + '%">' + text + '</div>' +
+        '<div class="spalte beitrag-fotospalte" ' + seite + '>' + fotosAus(nr.filter(function (i) { return i % 2 === 1; })) + '</div></div>';
     } else {
       var t = '<div class="spalte beitrag-textspalte" style="--w:' + l.text + '%">' + text + '</div>';
       var f = '<div class="spalte beitrag-fotospalte" style="--w:' + (100 - l.text) + '%">' + fotos(0) + '</div>';

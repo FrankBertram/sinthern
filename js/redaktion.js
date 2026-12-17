@@ -1,7 +1,7 @@
 // Redaktion: Beiträge mit Datum, Text und Fotos anlegen, ändern, löschen (Firebase).
 // Schreiben dürfen der Admin und Redakteure (homepage_redakteure/{uid}), siehe firestore.rules.
-import { FIREBASE_KONFIG, SDK, SEITEN, beitragHtml, layoutVon, datumDeutsch, esc } from './beitraege-gemeinsam.js?v=2026121702';
-import { mitgliederStarten } from './redaktion-mitglieder.js?v=2026121702';
+import { FIREBASE_KONFIG, SDK, SEITEN, beitragHtml, layoutVon, datumDeutsch, esc } from './beitraege-gemeinsam.js?v=2026121703';
+import { mitgliederStarten } from './redaktion-mitglieder.js?v=2026121703';
 
 const [{ initializeApp }, fs, au] = await Promise.all([
   import(SDK + 'firebase-app.js'),
@@ -287,7 +287,7 @@ function pruefe(b) {
 }
 
 // ---------- Vorschau und Entwurfsmodus (Gestaltung per Ziehen) ----------
-const ANORDNUNG_TEXT = { rechts: 'Fotos rechts', links: 'Fotos links', unten: 'Fotos unter dem Text', titel: 'Titelfoto oben' };
+const ANORDNUNG_TEXT = { rechts: 'Fotos rechts', links: 'Fotos links', beidseitig: 'Fotos links und rechts', unten: 'Fotos unter dem Text', titel: 'Titelfoto oben' };
 const GROESSE_TEXT = { klein: 'klein', mittel: 'mittel', gross: 'groß' };
 
 function layoutDaten() {
@@ -322,53 +322,75 @@ function entwurfZeichnen() {
   trennerEinrichten(v);
 }
 
-// Trennlinie zwischen Text- und Fotospalte: ziehen ändert layout.text (25–75 %, 5er-Schritte)
+// Trennlinien zwischen den Spalten: ziehen ändert layout.text (Breite des Textes, 5er-Schritte).
+// Fotos links und rechts: zwei Linien, beide Fotospalten bleiben gleich breit (Text 30–60 %).
 function trennerEinrichten(v) {
   const sp = v.querySelector('.beitrag-spalten');
   if (!sp || getComputedStyle(sp).flexDirection !== 'row') return;
-  const tsp = sp.querySelector('.beitrag-textspalte'), fsp = sp.querySelector('.beitrag-fotospalte');
-  const griff = document.createElement('div');
-  griff.className = 'red-ent-trenner';
-  griff.title = 'Ziehen: Breite von Text und Fotos ändern';
-  griff.innerHTML = '<span></span>';
-  sp.appendChild(griff);
+  const spalten = Array.from(sp.querySelectorAll(':scope > .spalte'));
+  const tsp = sp.querySelector('.beitrag-textspalte');
+  const beide = layout.anordnung === 'beidseitig';
+  const griffe = spalten.slice(0, -1).map(function (s) {
+    const griff = document.createElement('div');
+    griff.className = 'red-ent-trenner';
+    griff.title = 'Ziehen: Breite von Text und Fotos ändern';
+    griff.innerHTML = '<span></span>';
+    sp.appendChild(griff);
+    return { el: griff, links: s };
+  });
   const setzen = function () {
-    const r = sp.getBoundingClientRect(), a = (layout.anordnung === 'links' ? fsp : tsp).getBoundingClientRect();
-    griff.style.left = (a.right - r.left + 15) + 'px';
-    griff.firstChild.textContent = 'Text ' + layout.text + ' % · Fotos ' + (100 - layout.text) + ' %';
+    const r = sp.getBoundingClientRect();
+    griffe.forEach(function (g, i) {
+      g.el.style.left = (g.links.getBoundingClientRect().right - r.left + 15) + 'px';
+      g.el.firstChild.textContent = i ? '' : beide
+        ? 'Foto ' + (100 - layout.text) / 2 + ' % · Text ' + layout.text + ' % · Foto ' + (100 - layout.text) / 2 + ' %'
+        : 'Text ' + layout.text + ' % · Fotos ' + (100 - layout.text) + ' %';
+      g.el.firstChild.hidden = !!i;
+    });
   };
   setzen();
-  griff.addEventListener('pointerdown', function (e) {
-    e.preventDefault();
-    griff.setPointerCapture(e.pointerId);
-    griff.classList.add('zieht');
+  griffe.forEach(function (g) {
+    const griff = g.el;
+    griff.addEventListener('pointerdown', function (e) {
+      e.preventDefault();
+      griff.setPointerCapture(e.pointerId);
+      griff.classList.add('zieht');
+    });
+    griff.addEventListener('pointermove', function (e) {
+      if (!griff.hasPointerCapture(e.pointerId)) return;
+      const r = sp.getBoundingClientRect();
+      let p = (e.clientX - r.left) / r.width * 100;
+      if (beide) p = Math.abs(p - 50) * 2;
+      else if (layout.anordnung === 'links') p = 100 - p;
+      const neu = Math.min(beide ? 60 : 75, Math.max(beide ? 30 : 25, Math.round(p / 5) * 5));
+      if (neu === layout.text) return;
+      layout.text = neu;
+      layoutGesetzt = true;
+      spalten.forEach(function (s) {
+        s.style.setProperty('--w', (s === tsp ? neu : beide ? (100 - neu) / 2 : 100 - neu) + '%');
+      });
+      setzen();
+    });
+    const los = function (e) {
+      if (!griff.hasPointerCapture(e.pointerId)) return;
+      griff.releasePointerCapture(e.pointerId);
+      entwurfZeichnen();
+    };
+    griff.addEventListener('pointerup', los);
+    griff.addEventListener('pointercancel', los);
   });
-  griff.addEventListener('pointermove', function (e) {
-    if (!griff.hasPointerCapture(e.pointerId)) return;
-    const r = sp.getBoundingClientRect();
-    let p = (e.clientX - r.left) / r.width * 100;
-    if (layout.anordnung === 'links') p = 100 - p;
-    const neu = Math.min(75, Math.max(25, Math.round(p / 5) * 5));
-    if (neu === layout.text) return;
-    layout.text = neu;
-    layoutGesetzt = true;
-    tsp.style.setProperty('--w', neu + '%');
-    fsp.style.setProperty('--w', (100 - neu) + '%');
-    setzen();
-  });
-  const los = function (e) {
-    if (!griff.hasPointerCapture(e.pointerId)) return;
-    griff.releasePointerCapture(e.pointerId);
-    entwurfZeichnen();
-  };
-  griff.addEventListener('pointerup', los);
-  griff.addEventListener('pointercancel', los);
 }
 
 // Klicks im Entwurf: Anordnung und Fotogröße
 $('redVorschau').addEventListener('click', function (e) {
-  const a = e.target.closest('[data-anordnung]'), g = e.target.closest('[data-gr]');
-  if (a) { layout.anordnung = a.dataset.anordnung; layoutGesetzt = true; entwurfZeichnen(); }
+  const a = e.target.closest('button[data-anordnung]'), g = e.target.closest('button[data-gr]');
+  if (a) {
+    layout.anordnung = a.dataset.anordnung;
+    const l = layoutVon({ bilder: fotos, layout: layout });   // Textbreite in den erlaubten Bereich
+    layout.text = l.text;
+    layoutGesetzt = true;
+    entwurfZeichnen();
+  }
   if (g) { fotos[Number(g.dataset.nr)].groesse = g.dataset.gr; layoutGesetzt = true; entwurfZeichnen(); }
 });
 

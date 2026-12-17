@@ -2,7 +2,7 @@
 // Feste Einträge stehen in js/mitglieder-daten.js; ein Firebase-Dokument mit demselben Schlüssel
 // (window.mitgliedSchluessel) überschreibt sie, ausgeblendet: true nimmt sie von der Mitgliederseite.
 // Fotos: Ausschnitt 4:5 mit Zoom und Verschieben, gespeichert als JPEG 480×600 in homepage_bilder.
-import { esc } from './beitraege-gemeinsam.js?v=2026121702';
+import { esc } from './beitraege-gemeinsam.js?v=2026121703';
 
 const FOTO_B = 480, FOTO_H = 600;
 const $ = function (id) { return document.getElementById(id); };

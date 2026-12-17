@@ -587,13 +587,13 @@ mark.ergaenzen { background: #ffe066; color: #000; padding: 0 4px; border-radius
 .red-entwurf .beitrag-spalten { position: relative; }
 .red-entwurf figure { position: relative; }
 .red-ent-foto {
-  position: absolute; left: 6px; top: 6px; right: 6px; display: flex; flex-wrap: wrap; gap: 4px; align-items: center;
+  display: flex; flex-wrap: wrap; gap: 4px; align-items: center; padding: 5px 0 0;
   font-size: 13px; font-weight: 700;
 }
-.red-ent-foto span { background: rgba(0, 0, 0, .65); color: #fff; padding: 3px 7px; border-radius: 4px; margin-right: auto; }
+.red-ent-foto span { color: #222; padding: 3px 2px; margin-right: auto; }
 .red-ent-foto button {
-  font: inherit; font-size: 13px; padding: 4px 8px; border: 0; border-radius: 4px; cursor: pointer;
-  background: rgba(255, 255, 255, .9); color: #222;
+  font: inherit; font-size: 13px; padding: 4px 8px; border: 1px solid #bbb; border-radius: 4px; cursor: pointer;
+  background: #f2f2f2; color: #222;
 }
 .red-ent-foto button.aktiv { background: var(--blau); color: #fff; }
 .red-ent-foto .red-ent-griff { order: -1; font-size: 18px; padding: 1px 8px; cursor: grab; touch-action: none; }
@@ -606,6 +606,6 @@ mark.ergaenzen { background: #ffe066; color: #000; padding: 0 4px; border-radius
 .red-ent-trenner::before { content: ''; width: 4px; background: var(--blau); border-radius: 2px; opacity: .55; }
 .red-ent-trenner:hover::before, .red-ent-trenner.zieht::before { opacity: 1; }
 .red-ent-trenner span {
-  position: absolute; bottom: 8px; white-space: nowrap; background: var(--blau); color: #fff; font-size: 13px; font-weight: 700;
+  position: absolute; bottom: -28px; white-space: nowrap; background: var(--blau); color: #fff; font-size: 13px; font-weight: 700;
   padding: 3px 8px; border-radius: 4px; pointer-events: none;
 }
