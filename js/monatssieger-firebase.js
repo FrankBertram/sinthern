@@ -39,6 +39,24 @@ async function start() {
       if (d.exists()) window.mgMitspielerAbgleich((d.data() || {}).Mitspieler || []);
     }).catch(function (err) { console.warn('Mitspielerliste nicht geladen:', err); });
   }
+  // Seite „Mitglieder": Steckbriefe aus der Redaktion (homepage_mitglieder) samt Fotos
+  if (window.mgRedaktionAbgleich) {
+    fs.getDocs(fs.collection(db, 'homepage_mitglieder')).then(async function (s) {
+      const daten = {};
+      await Promise.all(s.docs.map(async function (d) {
+        const m = d.data();
+        delete m.geaendert; delete m.autor; delete m.vereinId;
+        if (m.bildId && !m.keinFoto) {
+          try {
+            const b = await fs.getDoc(fs.doc(db, 'homepage_bilder', m.bildId));
+            if (b.exists()) m.bild = URL.createObjectURL(new Blob([b.data().daten.toUint8Array()], { type: 'image/jpeg' }));
+          } catch (err) { console.warn('Mitgliederfoto nicht geladen', err); }
+        }
+        daten[d.id] = m;
+      }));
+      window.mgRedaktionAbgleich(daten);
+    }).catch(function (err) { console.warn('Mitglieder aus der Redaktion nicht geladen:', err); });
+  }
   const snap = await fs.getDocs(fs.query(fs.collection(db, 'homepage_beitraege'), fs.where('seite', '==', 'int-spielbetrieb')));
   const neu = [];
   snap.docs.forEach(function (d) {

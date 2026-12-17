@@ -1,9 +1,39 @@
 // Seite „Mitglieder": Steckbrief-Kacheln aus window.MITGLIEDER,
 // Erfolge (Monatssiege, Clubmeister) aus window.MONATSSIEGER
 (function () {
+  // Feste Einträge (mitglieder-daten.js) + Änderungen aus der Redaktion (Firebase homepage_mitglieder).
   // Einträge mit „firebase" erst zeigen, wenn sie in der Mitspielerliste als Mitglied stehen
+  // oder in der Redaktion bearbeitet wurden.
   var ALLE = (window.MITGLIEDER || []).slice();
-  var LISTE = ALLE.filter(function (m) { return !m.firebase; });
+  var REDAKTION = {};   // Schlüssel → Daten aus der Redaktion (bild = geladenes Foto)
+  var FREI = {};        // Mitspielerliste: „Nachname, Vorname" → Eintritt (ISO) für Mitglieder
+  var LISTE = [];
+  function schl(m) { return window.mitgliedSchluessel ? window.mitgliedSchluessel(m.vorname, m.name) : m.vorname + ' ' + m.name; }
+  function zusammenfuehren() {
+    var bekannt = {};
+    LISTE = [];
+    ALLE.forEach(function (m) {
+      var k = schl(m), r = REDAKTION[k];
+      bekannt[k] = true;
+      if (r && r.ausgeblendet) return;
+      if (m.firebase && !r && !(m.firebase in FREI)) return;
+      var e = Object.assign({}, m);
+      if (m.firebase && !r && FREI[m.firebase]) {
+        var t = String(FREI[m.firebase]).split('-');
+        if (t.length === 3) e.seit = t[2] + '.' + t[1] + '.' + t[0];
+      }
+      if (r) {
+        Object.assign(e, r);
+        if (r.bild) e.original = r.bild;   // neues Foto aus der Redaktion: auch groß in der Lightbox
+      }
+      LISTE.push(e);
+    });
+    Object.keys(REDAKTION).forEach(function (k) {
+      var r = REDAKTION[k];
+      if (!bekannt[k] && !r.ausgeblendet && r.vorname && r.name && r.seit) LISTE.push(Object.assign({}, r));
+    });
+  }
+  zusammenfuehren();
   var SIEGER = window.MONATSSIEGER || {};
   var CLUB = window.CLUBMEISTER || {};
   var raster = document.getElementById('mgRaster');
@@ -107,16 +137,14 @@
   // Abgleich mit der Mitspielerliste (Firebase mitspieler/Liste, js/monatssieger-firebase.js):
   // [{ name: 'Dietze, Ingo', mitglied: true, eintritt: '2027-01-01' }, …]
   window.mgMitspielerAbgleich = function (mitspieler) {
-    var neu = ALLE.filter(function (m) {
-      if (!m.firebase || LISTE.indexOf(m) >= 0) return false;
-      var f = mitspieler.find(function (x) { return x && x.name === m.firebase && x.mitglied === true; });
-      if (!f) return false;
-      var t = String(f.eintritt || '').split('-');
-      if (t.length === 3) m.seit = t[2] + '.' + t[1] + '.' + t[0];
-      return true;
-    });
-    if (!neu.length) return;
-    LISTE = LISTE.concat(neu);
+    mitspieler.forEach(function (x) { if (x && x.name && x.mitglied === true) FREI[x.name] = x.eintritt || ''; });
+    zusammenfuehren();
+    zeige(aktuelleSortierung);
+  };
+  // Mitglieder aus der Redaktion (Firebase homepage_mitglieder): { schluessel: daten, … }
+  window.mgRedaktionAbgleich = function (daten) {
+    REDAKTION = daten || {};
+    zusammenfuehren();
     zeige(aktuelleSortierung);
   };
   zeige('name');

@@ -57,19 +57,62 @@ function platzierungen(ms) {
     (ms.hinweis ? absaetze('(' + ms.hinweis + ')') : '') + absaetze(ms.zusatz);
 }
 
-// HTML eines Beitrags im Stil der bestehenden Seiten (Text links, Fotos rechts).
+// Gestaltung eines Beitrags (aus dem Entwurfsmodus der Redaktion):
+// layout = { anordnung: 'rechts' | 'links' | 'unten' | 'titel', text: 25…75 (Breite des Textes in %),
+//            groessen: ['klein' | 'mittel' | 'gross', …] (je Foto, Reihenfolge wie bilder) }
+// Beiträge ohne layout sehen aus wie bisher (Text links 50 %, Fotos rechts untereinander).
+export const ANORDNUNGEN = ['rechts', 'links', 'unten', 'titel'];
+export const GROESSEN = ['klein', 'mittel', 'gross'];
+export function layoutVon(b) {
+  var l = b.layout || {};
+  var n = (b.bilder || []).length;
+  return {
+    anordnung: ANORDNUNGEN.indexOf(l.anordnung) >= 0 ? l.anordnung : 'rechts',
+    text: Math.min(75, Math.max(25, Number(l.text) || 50)),
+    groessen: Array.from({ length: n }, function (_, i) {
+      var g = (l.groessen || [])[i];
+      return GROESSEN.indexOf(g) >= 0 ? g : 'gross';
+    })
+  };
+}
+
+function figur(id, i, klasse) {
+  return '<figure class="' + klasse + '" data-bild="' + esc(id) + '" data-nr="' + i + '">' +
+    '<span class="beitrag-laedt">Foto wird geladen …</span></figure>';
+}
+
+// HTML eines Beitrags im Stil der bestehenden Seiten.
 // Fotos als Platzhalter <figure data-bild="id">, die das Anzeigeskript nachlädt.
 export function beitragHtml(b) {
-  var bilder = (b.bilder || []).map(function (id) {
-    return '<figure class="bild links beitrag-bild" data-bild="' + esc(id) + '"><span class="beitrag-laedt">Foto wird geladen …</span></figure>';
-  }).join('');
+  var ids = b.bilder || [];
   var text = '<div class="text">' +
     '<p class="beitrag-datum">' + esc(datumDeutsch(b.datum)) + '</p>' +
     (b.titel ? '<p class="beitrag-titel"><strong>' + esc(anzeigeTitel(b)) + '</strong></p>' : '') +
     (b.monatssieger && (b.monatssieger.platz || []).length ? platzierungen(b.monatssieger) : absaetze(b.text)) + '</div>';
-  var inhalt = bilder
-    ? '<div class="spalten"><div class="spalte" style="--w:50%">' + text + '</div>' +
-      '<div class="spalte" style="--w:50%">' + bilder + '</div></div>'
-    : text;
+  var inhalt;
+  if (!ids.length) {
+    inhalt = text;
+  } else if (!b.layout) {
+    // bisherige Darstellung
+    inhalt = '<div class="spalten"><div class="spalte" style="--w:50%">' + text + '</div>' +
+      '<div class="spalte" style="--w:50%">' + ids.map(function (id, i) { return figur(id, i, 'bild links beitrag-bild'); }).join('') + '</div></div>';
+  } else {
+    var l = layoutVon(b);
+    var fotos = function (von) {
+      var teil = ids.slice(von);
+      return teil.length ? '<div class="beitrag-fotos">' + teil.map(function (id, j) {
+        return figur(id, von + j, 'beitrag-bild gr-' + l.groessen[von + j]);
+      }).join('') + '</div>' : '';
+    };
+    if (l.anordnung === 'unten') {
+      inhalt = text + fotos(0);
+    } else if (l.anordnung === 'titel') {
+      inhalt = '<div class="beitrag-titelbild">' + figur(ids[0], 0, 'beitrag-bild gr-gross') + '</div>' + text + fotos(1);
+    } else {
+      var t = '<div class="spalte beitrag-textspalte" style="--w:' + l.text + '%">' + text + '</div>';
+      var f = '<div class="spalte beitrag-fotospalte" style="--w:' + (100 - l.text) + '%">' + fotos(0) + '</div>';
+      inhalt = '<div class="spalten beitrag-spalten" data-anordnung="' + l.anordnung + '">' + (l.anordnung === 'links' ? f + t : t + f) + '</div>';
+    }
+  }
   return '<article class="beitrag" id="b-' + esc(b.id || 'vorschau') + '" data-datum="' + esc(b.datum) + '">' + inhalt + '</article>';
 }

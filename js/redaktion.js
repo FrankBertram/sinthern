@@ -1,6 +1,7 @@
 // Redaktion: Beiträge mit Datum, Text und Fotos anlegen, ändern, löschen (Firebase).
 // Schreiben dürfen der Admin und Redakteure (homepage_redakteure/{uid}), siehe firestore.rules.
-import { FIREBASE_KONFIG, SDK, SEITEN, beitragHtml, datumDeutsch, esc } from './beitraege-gemeinsam.js?v=2026120403';
+import { FIREBASE_KONFIG, SDK, SEITEN, beitragHtml, layoutVon, datumDeutsch, esc } from './beitraege-gemeinsam.js?v=2026121702';
+import { mitgliederStarten } from './redaktion-mitglieder.js?v=2026121702';
 
 const [{ initializeApp }, fs, au] = await Promise.all([
   import(SDK + 'firebase-app.js'),
@@ -19,7 +20,10 @@ const MAX_FOTOS = 6;
 const $ = function (id) { return document.getElementById(id); };
 let nutzer = null;
 let bearbeiteId = null;     // null = neuer Beitrag
-let fotos = [];             // { id?: vorhandenes Bild, blob?: neues Bild, url }
+let fotos = [];             // { id?: vorhandenes Bild, blob?: neues Bild, url, groesse: klein|mittel|gross }
+let layout = { anordnung: 'rechts', text: 50 };   // Gestaltung aus dem Entwurfsmodus
+let layoutGesetzt = false;  // nur speichern, wenn gestaltet wurde (sonst bisherige Darstellung)
+let entwurfOffen = false;   // Vorschau/Entwurf wird angezeigt und bei Änderungen neu gezeichnet
 let entfernt = [];          // Bild-IDs, die beim Speichern gelöscht werden
 let beitraege = [];
 let fest = new Set();        // schon fest in den HTML-Seiten (daten/uebernommen.json)
@@ -56,6 +60,20 @@ au.onAuthStateChanged(auth, async function (u) {
   neuerBeitrag();
   ladeListe();
   if (u.uid === ADMIN_UID) ladeRedakteure();
+  if (!$('redTeilMitglieder').hidden) mitgliederStarten({ db: db, fs: fs, nutzer: u });
+});
+
+// ---------- Reiter: Beiträge | Mitglieder ----------
+document.querySelectorAll('.red-reiter [data-teil]').forEach(function (knopf) {
+  knopf.addEventListener('click', function () {
+    document.querySelectorAll('.red-reiter [data-teil]').forEach(function (k) {
+      const an = k === knopf;
+      k.classList.toggle('aktiv', an);
+      k.setAttribute('aria-selected', an ? 'true' : 'false');
+      $(k.dataset.teil).hidden = !an;
+    });
+    if (knopf.dataset.teil === 'redTeilMitglieder' && nutzer) mitgliederStarten({ db: db, fs: fs, nutzer: nutzer });
+  });
 });
 
 $('redGoogle').addEventListener('click', async function () {
@@ -162,6 +180,9 @@ function neuerBeitrag() {
   $('redFormTitel').textContent = 'Neuer Beitrag';
   $('redNeu').hidden = true;
   $('redVorschau').innerHTML = '';
+  layout = { anordnung: 'rechts', text: 50 };
+  layoutGesetzt = true;     // neue Beiträge immer mit Gestaltung; ältere erst, wenn im Entwurf etwas geändert wird
+  entwurfOffen = false;
   zeigeFotos();
 }
 $('redNeu').addEventListener('click', function () { neuerBeitrag(); meldung(''); });
@@ -172,6 +193,7 @@ function zeigeFotos() {
       '" aria-label="Foto entfernen">✕ entfernen</button></div>';
   }).join('');
   $('redFotoWahl').disabled = fotos.length >= MAX_FOTOS;
+  if (entwurfOffen) entwurfZeichnen();
 }
 $('redFotos').addEventListener('click', function (e) {
   const b = e.target.closest('button[data-weg]');
@@ -219,7 +241,7 @@ $('redFotoDatei').addEventListener('change', async function (e) {
     try {
       meldung('Foto wird vorbereitet …');
       const blob = await verkleinere(d);
-      fotos.push({ blob: blob, url: URL.createObjectURL(blob) });
+      fotos.push({ blob: blob, url: URL.createObjectURL(blob), groesse: 'gross' });
       meldung('');
     } catch (err) { meldung('„' + d.name + '" konnte nicht verwendet werden: ' + err.message, true); }
   }
@@ -264,15 +286,128 @@ function pruefe(b) {
   return '';
 }
 
-$('redVorschauKnopf').addEventListener('click', function () {
+// ---------- Vorschau und Entwurfsmodus (Gestaltung per Ziehen) ----------
+const ANORDNUNG_TEXT = { rechts: 'Fotos rechts', links: 'Fotos links', unten: 'Fotos unter dem Text', titel: 'Titelfoto oben' };
+const GROESSE_TEXT = { klein: 'klein', mittel: 'mittel', gross: 'groß' };
+
+function layoutDaten() {
+  return { anordnung: layout.anordnung, text: layout.text, groessen: fotos.map(function (f) { return f.groesse || 'gross'; }) };
+}
+
+function entwurfZeichnen() {
+  entwurfOffen = true;
   const b = formularDaten();
   b.bilder = fotos.map(function (f, i) { return 'v' + i; });
+  if (layoutGesetzt) b.layout = layoutDaten();
   const v = $('redVorschau');
-  v.innerHTML = '<h2>Vorschau</h2>' + beitragHtml(b);
-  v.querySelectorAll('figure[data-bild]').forEach(function (fig, i) {
-    fig.innerHTML = '<img alt="" src="' + fotos[i].url + '">';
+  const leiste = fotos.length
+    ? '<div class="red-ent-leiste">' + Object.keys(ANORDNUNG_TEXT).map(function (a) {
+        return '<button type="button" class="red-knopf klein' + (layoutGesetzt && layout.anordnung === a ? ' aktiv' : '') + '" data-anordnung="' + a + '">' + ANORDNUNG_TEXT[a] + '</button>';
+      }).join('') + '</div>' +
+      '<p class="red-klein red-ent-hilfe">Gestalten: <b>Trennlinie</b> zwischen Text und Fotos ziehen ändert die Breite · ' +
+      'Foto am <b>✥</b> auf ein anderes Foto ziehen ändert die Reihenfolge · <b>klein / mittel / groß</b> ändert die Fotogröße.</p>' +
+      (layoutGesetzt ? '' : '<p class="red-klein red-ent-hilfe"><b>Dieser Beitrag hat noch die bisherige Darstellung.</b> Zum Gestalten oben eine Anordnung wählen.</p>')
+    : '<p class="red-klein">Mit Fotos kann hier die Anordnung gestaltet werden.</p>';
+  v.innerHTML = '<h2>Vorschau und Gestaltung</h2>' + leiste + '<div class="red-entwurf">' + beitragHtml(b) + '</div>';
+  v.querySelectorAll('figure[data-bild]').forEach(function (fig) {
+    const nr = Number(fig.dataset.nr), f = fotos[nr];
+    const titel = layout.anordnung === 'titel' && nr === 0;
+    fig.innerHTML = '<img alt="" src="' + f.url + '" draggable="false">' +
+      '<div class="red-ent-foto"><button type="button" class="red-ent-griff" data-ziehen="' + nr + '" title="Ziehen zum Umsortieren" aria-label="Foto ' + (nr + 1) + ' verschieben">✥</button>' +
+      '<span>' + (titel ? 'Titelfoto' : 'Foto ' + (nr + 1)) + '</span>' +
+      (titel ? '' : ['klein', 'mittel', 'gross'].map(function (g) {
+        return '<button type="button" data-nr="' + nr + '" data-gr="' + g + '"' + ((f.groesse || 'gross') === g ? ' class="aktiv"' : '') + '>' + GROESSE_TEXT[g] + '</button>';
+      }).join('')) + '</div>';
   });
-  v.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  trennerEinrichten(v);
+}
+
+// Trennlinie zwischen Text- und Fotospalte: ziehen ändert layout.text (25–75 %, 5er-Schritte)
+function trennerEinrichten(v) {
+  const sp = v.querySelector('.beitrag-spalten');
+  if (!sp || getComputedStyle(sp).flexDirection !== 'row') return;
+  const tsp = sp.querySelector('.beitrag-textspalte'), fsp = sp.querySelector('.beitrag-fotospalte');
+  const griff = document.createElement('div');
+  griff.className = 'red-ent-trenner';
+  griff.title = 'Ziehen: Breite von Text und Fotos ändern';
+  griff.innerHTML = '<span></span>';
+  sp.appendChild(griff);
+  const setzen = function () {
+    const r = sp.getBoundingClientRect(), a = (layout.anordnung === 'links' ? fsp : tsp).getBoundingClientRect();
+    griff.style.left = (a.right - r.left + 15) + 'px';
+    griff.firstChild.textContent = 'Text ' + layout.text + ' % · Fotos ' + (100 - layout.text) + ' %';
+  };
+  setzen();
+  griff.addEventListener('pointerdown', function (e) {
+    e.preventDefault();
+    griff.setPointerCapture(e.pointerId);
+    griff.classList.add('zieht');
+  });
+  griff.addEventListener('pointermove', function (e) {
+    if (!griff.hasPointerCapture(e.pointerId)) return;
+    const r = sp.getBoundingClientRect();
+    let p = (e.clientX - r.left) / r.width * 100;
+    if (layout.anordnung === 'links') p = 100 - p;
+    const neu = Math.min(75, Math.max(25, Math.round(p / 5) * 5));
+    if (neu === layout.text) return;
+    layout.text = neu;
+    layoutGesetzt = true;
+    tsp.style.setProperty('--w', neu + '%');
+    fsp.style.setProperty('--w', (100 - neu) + '%');
+    setzen();
+  });
+  const los = function (e) {
+    if (!griff.hasPointerCapture(e.pointerId)) return;
+    griff.releasePointerCapture(e.pointerId);
+    entwurfZeichnen();
+  };
+  griff.addEventListener('pointerup', los);
+  griff.addEventListener('pointercancel', los);
+}
+
+// Klicks im Entwurf: Anordnung und Fotogröße
+$('redVorschau').addEventListener('click', function (e) {
+  const a = e.target.closest('[data-anordnung]'), g = e.target.closest('[data-gr]');
+  if (a) { layout.anordnung = a.dataset.anordnung; layoutGesetzt = true; entwurfZeichnen(); }
+  if (g) { fotos[Number(g.dataset.nr)].groesse = g.dataset.gr; layoutGesetzt = true; entwurfZeichnen(); }
+});
+
+// Fotos umsortieren: am Griff ✥ ziehen und über einem anderen Foto loslassen
+let zieheNr = null;
+function fotoUnter(e) {
+  const el = document.elementFromPoint(e.clientX, e.clientY);
+  return el && el.closest('#redVorschau figure[data-nr]');
+}
+$('redVorschau').addEventListener('pointerdown', function (e) {
+  const griff = e.target.closest('[data-ziehen]');
+  if (!griff) return;
+  e.preventDefault();
+  zieheNr = Number(griff.dataset.ziehen);
+  griff.setPointerCapture(e.pointerId);
+  griff.closest('figure').classList.add('red-ent-zieht');
+});
+$('redVorschau').addEventListener('pointermove', function (e) {
+  if (zieheNr === null) return;
+  const ziel = fotoUnter(e);
+  $('redVorschau').querySelectorAll('figure.red-ent-ziel').forEach(function (f) { f.classList.remove('red-ent-ziel'); });
+  if (ziel && Number(ziel.dataset.nr) !== zieheNr) ziel.classList.add('red-ent-ziel');
+});
+$('redVorschau').addEventListener('pointerup', function (e) {
+  if (zieheNr === null) return;
+  const ziel = fotoUnter(e), von = zieheNr;
+  zieheNr = null;
+  if (ziel && Number(ziel.dataset.nr) !== von) {
+    fotos.splice(Number(ziel.dataset.nr), 0, fotos.splice(von, 1)[0]);
+    layoutGesetzt = true;
+    zeigeFotos();   // zeichnet auch den Entwurf neu
+  } else {
+    entwurfZeichnen();
+  }
+});
+
+$('redVorschauKnopf').addEventListener('click', function () {
+  entwurfZeichnen();
+  $('redVorschau').scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
 
 $('redSpeichern').addEventListener('click', async function () {
@@ -299,6 +434,8 @@ $('redSpeichern').addEventListener('click', async function () {
       bilder: ids, vereinId: 'sinthern', uid: nutzer.uid,
       autor: nutzer.displayName || nutzer.email || '', geaendert: fs.serverTimestamp()
     });
+    if (fotos.length && layoutGesetzt) daten.layout = layoutDaten();
+    else if (bearbeiteId && !fotos.length) daten.layout = fs.deleteField();
     if (!bearbeiteId) daten.erstellt = fs.serverTimestamp();
     else if (!daten.monatssieger) daten.monatssieger = fs.deleteField();
     await fs.setDoc(ref, daten, { merge: true });
@@ -381,12 +518,15 @@ $('redListe').addEventListener('click', async function (e) {
     $('redNeu').hidden = false;
     $('redFormular').scrollIntoView({ behavior: 'smooth', block: 'start' });
     meldung('Fotos werden geladen …');
-    for (const id of b.bilder || []) {
+    const lay = layoutVon(b);
+    layout = { anordnung: lay.anordnung, text: lay.text };
+    layoutGesetzt = !!b.layout;
+    for (const [i, id] of (b.bilder || []).entries()) {
       try {
         const d = await fs.getDoc(fs.doc(db, 'homepage_bilder', id));
         if (!d.exists()) continue;
         const blob = new Blob([d.data().daten.toUint8Array()], { type: 'image/jpeg' });
-        fotos.push({ id: id, url: URL.createObjectURL(blob) });
+        fotos.push({ id: id, url: URL.createObjectURL(blob), groesse: lay.groessen[i] });
       } catch (err) { console.warn(err); }
     }
     meldung('');

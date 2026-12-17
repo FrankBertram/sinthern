@@ -56,3 +56,11 @@ window.MITGLIEDER = [
     bild: 'bilder/mitglieder/schwarz.jpg', original: 'bilder/monatssieger4-april-2026-peter-schwarz-img_0564-high.jpg' },
   { vorname: 'Bernhard', name: 'Selzer', ort: 'Pulheim', jahrgang: 1954, seit: '08.09.2020' }
 ];
+
+// Schlüssel eines Mitglieds (Dokument-ID in Firebase homepage_mitglieder), z. B. „kurt-langer".
+// Änderungen aus der Redaktion mit demselben Schlüssel überschreiben den Eintrag oben.
+window.mitgliedSchluessel = function (vorname, name) {
+  return String((vorname || '') + ' ' + (name || '')).toLowerCase()
+    .replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
+    .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+};

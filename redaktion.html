@@ -6,7 +6,7 @@
 <title>Redaktion | 1. Sintherner Skatclub 1992 e.V.</title>
 <meta name="robots" content="noindex">
 <link rel="icon" href="bilder/skatlogo.png">
-<link rel="stylesheet" href="css/style.css?v=2026120404">
+<link rel="stylesheet" href="css/style.css?v=2026121702">
 </head>
 <body>
 <a class="skip" href="#inhalt">Zum Inhalt springen</a>
@@ -46,6 +46,11 @@
 </div>
 
 <div id="redArbeit" hidden>
+<div class="red-reiter" role="tablist">
+<button type="button" role="tab" class="aktiv" aria-selected="true" data-teil="redTeilBeitraege">📝 Beiträge</button>
+<button type="button" role="tab" aria-selected="false" data-teil="redTeilMitglieder">👥 Mitglieder</button>
+</div>
+<div id="redTeilBeitraege">
 <form id="redFormular" class="red-formular" onsubmit="return false">
 <h2 id="redFormTitel">Neuer Beitrag</h2>
 <label>Seite<select id="redSeite"></select></label>
@@ -79,6 +84,59 @@
 <h2>Bisherige Beiträge</h2>
 <div id="redListe"><p>Wird geladen …</p></div>
 <p><button type="button" id="redAufraeumen" class="red-knopf" hidden></button></p>
+</div>
+
+<div id="redTeilMitglieder" hidden>
+<form id="mgrFormular" class="red-formular" onsubmit="return false">
+<h2 id="mgrFormTitel">Neues Mitglied</h2>
+<div class="red-ms-zeile">
+<label>Vorname<input id="mgrVorname" autocomplete="off"></label>
+<label>Name<input id="mgrName" autocomplete="off"></label>
+</div>
+<div class="red-ms-zeile">
+<label>Jahrgang<input id="mgrJahrgang" type="number" inputmode="numeric" min="1900" max="2100" placeholder="z. B. 1952"></label>
+<label>Mitglied seit<input id="mgrSeit" type="date"></label>
+</div>
+<div class="red-ms-zeile">
+<label>Wohnort (optional)<input id="mgrOrt" autocomplete="off"></label>
+<label>Amt (optional)<input id="mgrAmt" autocomplete="off" placeholder="z. B. Kassierer"></label>
+</div>
+<div class="red-feld"><span>Foto</span>
+<div class="mgr-foto-zeile">
+<div id="mgrFoto" class="mgr-foto"></div>
+<div class="mgr-foto-knoepfe">
+<button type="button" id="mgrFotoWahl" class="red-knopf">📷 Foto auswählen</button>
+<button type="button" id="mgrFotoWeg" class="red-knopf klein" hidden>✕ Foto entfernen</button>
+<label class="mgr-haken"><input type="checkbox" id="mgrKeinFoto"> kein Foto veröffentlichen (Datenschutz)</label>
+</div>
+</div>
+<input type="file" id="mgrFotoDatei" accept="image/*" hidden>
+</div>
+<p id="mgrMeldung" class="red-meldung" hidden></p>
+<div class="red-knoepfe">
+<button type="button" id="mgrSpeichern" class="red-knopf gross">Speichern</button>
+<button type="button" id="mgrNeu" class="red-knopf" hidden>Abbrechen / neues Mitglied</button>
+</div>
+</form>
+
+<h2>Unsere Mitglieder <small id="mgrAnzahl"></small></h2>
+<div id="mgrListe"><p>Wird geladen …</p></div>
+
+<dialog id="mgrZuschnitt" class="mgr-zs">
+<h2>Foto-Ausschnitt wählen</h2>
+<p class="red-klein">Foto mit der Maus oder dem Finger verschieben. Zoomen mit dem Regler, + / − , dem Mausrad oder zwei Fingern.</p>
+<div class="mgr-zs-rahmen"><canvas id="mgrZsLeinwand"></canvas><div class="mgr-zs-oval" aria-hidden="true"></div></div>
+<div class="mgr-zs-zoom">
+<button type="button" id="mgrZsKleiner" class="red-knopf klein" aria-label="Verkleinern">−</button>
+<input type="range" id="mgrZsZoom" min="1" max="5" step="0.01" value="1" aria-label="Zoom">
+<button type="button" id="mgrZsGroesser" class="red-knopf klein" aria-label="Vergrößern">+</button>
+</div>
+<div class="red-knoepfe">
+<button type="button" id="mgrZsUebernehmen" class="red-knopf gross">Übernehmen</button>
+<button type="button" id="mgrZsAbbrechen" class="red-knopf">Abbrechen</button>
+</div>
+</dialog>
+</div>
 
 <div id="redAdmin" hidden>
 <h2>Redakteure freischalten</h2>
@@ -98,7 +156,7 @@
 </footer>
 <div class="lb" hidden><button class="lb-zu" aria-label="Schließen">&times;</button><button class="lb-vor lb-zurueck" aria-label="Vorheriges Bild">&#10094;</button><img alt=""><button class="lb-vor lb-weiter" aria-label="Nächstes Bild">&#10095;</button></div>
 <script src="js/main.js?v=2026112709"></script>
-<script src="js/mitglieder-daten.js?v=2026120901"></script>
-<script type="module" src="js/redaktion.js?v=2026120403"></script>
+<script src="js/mitglieder-daten.js?v=2026121701"></script>
+<script type="module" src="js/redaktion.js?v=2026121702"></script>
 </body>
 </html>
