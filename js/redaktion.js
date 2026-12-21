@@ -1,7 +1,8 @@
 // Redaktion: Beiträge mit Datum, Text und Fotos anlegen, ändern, löschen (Firebase).
 // Schreiben dürfen der Admin und Redakteure (homepage_redakteure/{uid}), siehe firestore.rules.
-import { FIREBASE_KONFIG, SDK, SEITEN, beitragHtml, layoutVon, datumDeutsch, esc } from './beitraege-gemeinsam.js?v=2026121703';
-import { mitgliederStarten } from './redaktion-mitglieder.js?v=2026121703';
+import { FIREBASE_KONFIG, SDK, SEITEN, beitragHtml, layoutVon, datumDeutsch, esc } from './beitraege-gemeinsam.js?v=2026122101';
+import { textEditor } from './redaktion-text.js?v=2026122101';
+import { mitgliederStarten } from './redaktion-mitglieder.js?v=2026122101';
 
 const [{ initializeApp }, fs, au] = await Promise.all([
   import(SDK + 'firebase-app.js'),
@@ -18,6 +19,7 @@ const MAX_BYTES = 700 * 1024;   // ein Firestore-Dokument darf höchstens 1 MB g
 const MAX_FOTOS = 6;
 
 const $ = function (id) { return document.getElementById(id); };
+const textFeld = textEditor($('redText'), $('redTextLeiste'));   // Text mit Ausrichtung, Farbe, Fettschrift
 let nutzer = null;
 let bearbeiteId = null;     // null = neuer Beitrag
 let fotos = [];             // { id?: vorhandenes Bild, blob?: neues Bild, url, groesse: klein|mittel|gross }
@@ -174,7 +176,7 @@ function neuerBeitrag() {
   fotos = []; entfernt = [];
   $('redDatum').value = heute();
   $('redTitel').value = '';
-  $('redText').value = '';
+  textFeld.setzen('');
   msLeeren();
   msModus();
   $('redFormTitel').textContent = 'Neuer Beitrag';
@@ -253,8 +255,10 @@ function formularDaten() {
     seite: seiteWahl.value,
     datum: $('redDatum').value,
     titel: $('redTitel').value.trim(),
-    text: $('redText').value.trim()
+    text: textFeld.text()
   };
+  const format = textFeld.format();
+  if (format) b.textFormat = format;   // bei Monatssiegern gilt sie für den Zusatztext
   if (!istMs()) return b;
   // Monatssieger: Überschrift und Platzierungen werden aus den Feldern erzeugt
   const jahr = Number($('redMsJahr').value), monat = Number($('redMsMonat').value);
@@ -453,9 +457,14 @@ $('redSpeichern').addEventListener('click', async function () {
       ids.push(bref.id);
     }
     const daten = Object.assign(b, {
-      bilder: ids, vereinId: 'sinthern', uid: nutzer.uid,
-      autor: nutzer.displayName || nutzer.email || '', geaendert: fs.serverTimestamp()
+      bilder: ids, vereinId: 'sinthern', geaendert: fs.serverTimestamp()
     });
+    // Redakteur bleibt, wer den Beitrag angelegt hat; wer ihn später ändert, steht in geaendertVon
+    const ich = nutzer.displayName || nutzer.email || '';
+    const alt = bearbeiteId && beitraege.find(function (x) { return x.id === bearbeiteId; });
+    if (alt && alt.autor) daten.geaendertVon = ich;
+    else { daten.autor = ich; daten.uid = nutzer.uid; }
+    if (bearbeiteId && !daten.textFormat) daten.textFormat = fs.deleteField();
     if (fotos.length && layoutGesetzt) daten.layout = layoutDaten();
     else if (bearbeiteId && !fotos.length) daten.layout = fs.deleteField();
     if (!bearbeiteId) daten.erstellt = fs.serverTimestamp();
@@ -490,11 +499,13 @@ async function ladeListe() {
     return;
   }
   if (!beitraege.length) { ziel.innerHTML = '<p>Noch keine Beiträge.</p>'; return; }
-  ziel.innerHTML = '<table class="red-tabelle"><thead><tr><th>Datum</th><th>Seite</th><th>Überschrift</th><th></th></tr></thead><tbody>' +
+  ziel.innerHTML = '<table class="red-tabelle"><thead><tr><th>Datum</th><th>Seite</th><th>Überschrift</th><th>Redakteur</th><th></th></tr></thead><tbody>' +
     beitraege.map(function (b) {
       return '<tr><td>' + esc(datumDeutsch(b.datum)) + '</td><td>' + esc(b.monatssieger ? 'Monatssieger' : ((SEITEN[b.seite] || {}).name || b.seite)) +
         '</td><td>' + esc(b.titel || (b.text || '').slice(0, 60)) + (b.bilder && b.bilder.length ? ' 📷' + b.bilder.length : '') +
         (fest.has(b.id) ? '<br><small>fest auf der Homepage – Änderungen hier wirken nicht mehr</small>' : '') +
+        '</td><td class="red-autor">' + esc(b.autor || '–') +
+        (b.geaendertVon && b.geaendertVon !== b.autor ? '<br><small>geändert: ' + esc(b.geaendertVon) + '</small>' : '') +
         '</td><td class="red-aktionen"><a href="' + esc(b.seite) + '.html#b-' + esc(b.id) + '" target="_blank">Ansehen</a>' +
         (fest.has(b.id) ? '' : '<button type="button" data-bearbeiten="' + esc(b.id) + '">Ändern</button>') +
         '<button type="button" class="red-loeschen" data-loeschen="' + esc(b.id) + '">Löschen</button></td></tr>';
@@ -528,12 +539,12 @@ $('redListe').addEventListener('click', async function (e) {
     const ms = b.monatssieger || msAusText(b);
     $('redDatum').value = b.datum;
     $('redTitel').value = b.titel || '';
-    $('redText').value = b.text || '';
+    textFeld.setzen(b.text, b.textFormat);
     if (ms) {
       seiteWahl.value = 'monatssieger';
       msFuellen(ms);
       // eigene Felder: nur der Zusatztext bleibt im Textfeld (bei erkannten alten Beiträgen leer)
-      $('redText').value = b.monatssieger ? (b.monatssieger.zusatz || '') : '';
+      if (b.monatssieger) textFeld.setzen(b.monatssieger.zusatz, b.textFormat); else textFeld.setzen('');
     }
     msModus();
     $('redFormTitel').textContent = 'Beitrag ändern';

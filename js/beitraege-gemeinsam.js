@@ -40,6 +40,38 @@ function absaetze(text) {
     .join('');
 }
 
+// Schriftfarben für Beitragstexte (Editor in redaktion-text.js; gleiche Werte in _werkzeug/beitraege_uebernehmen.py)
+export const FARBEN = {
+  weiss:   { name: 'Weiß (Standard)', wert: '#ffffff' },
+  gelb:    { name: 'Gelb', wert: '#fff200' },
+  schwarz: { name: 'Schwarz', wert: '#000000' },
+  blau:    { name: 'Dunkelblau', wert: '#1f2f73' },
+  rot:     { name: 'Dunkelrot', wert: '#8b0000' },
+  gruen:   { name: 'Dunkelgrün', wert: '#0a4a22' }
+};
+
+// Text mit Gestaltung: format = [{ a: 'links' | 'mitte' | 'rechts', t: [{ s, fett, farbe? }] }, …] je Zeile,
+// Zeile ohne Text = neuer Absatz. Ohne format wie bisher (alles fett, linksbündig).
+export function textHtml(text, format) {
+  if (!Array.isArray(format) || !format.length) return absaetze(text);
+  var gruppen = [], g = null;
+  format.forEach(function (z) {
+    var laeufe = z.t || [];
+    if (!laeufe.length) { if (g) g.absatz = true; g = null; return; }
+    if (!g || g.a !== z.a) { g = { a: z.a, zeilen: [] }; gruppen.push(g); }
+    g.zeilen.push(laeufe.map(function (l) {
+      var s = esc(l.s);
+      if (l.fett !== false) s = '<strong>' + s + '</strong>';
+      return l.farbe && FARBEN[l.farbe] ? '<span style="color:' + FARBEN[l.farbe].wert + '">' + s + '</span>' : s;
+    }).join(''));
+  });
+  return gruppen.map(function (x, i) {
+    var stil = (x.a === 'mitte' ? 'text-align:center;' : x.a === 'rechts' ? 'text-align:right;' : '') +
+      (x.absatz || i === gruppen.length - 1 ? '' : 'margin-bottom:0;');
+    return '<p' + (stil ? ' style="' + stil + '"' : '') + '>' + x.zeilen.join('<br>') + '</p>';
+  }).join('');
+}
+
 // Überschrift: bei Monatssiegern ohne Jahr, das steht schon in der Jahresüberschrift der Seite
 // (ältere Einträge haben „Monatssieger November 2026 …" gespeichert)
 export function anzeigeTitel(b) {
@@ -48,13 +80,13 @@ export function anzeigeTitel(b) {
 }
 
 // Monatssieger: Platzierungen in Spalten (Platz | Name | Punkte), danach Hinweis und Zusatztext
-function platzierungen(ms) {
+function platzierungen(ms, format) {
   var zeilen = ms.platz.map(function (p, i) {
     return '<tr><td>Platz ' + (i + 1) + '</td><td>' + esc(p.name) + '</td><td>' +
       esc(Number(p.punkte || 0).toLocaleString('de-DE')) + ' Pkt.</td></tr>';
   }).join('');
   return '<table class="beitrag-platz"><tbody>' + zeilen + '</tbody></table>' +
-    (ms.hinweis ? absaetze('(' + ms.hinweis + ')') : '') + absaetze(ms.zusatz);
+    (ms.hinweis ? absaetze('(' + ms.hinweis + ')') : '') + textHtml(ms.zusatz, format);
 }
 
 // Gestaltung eines Beitrags (aus dem Entwurfsmodus der Redaktion):
@@ -91,7 +123,7 @@ export function beitragHtml(b) {
   var text = '<div class="text">' +
     '<p class="beitrag-datum">' + esc(datumDeutsch(b.datum)) + '</p>' +
     (b.titel ? '<p class="beitrag-titel"><strong>' + esc(anzeigeTitel(b)) + '</strong></p>' : '') +
-    (b.monatssieger && (b.monatssieger.platz || []).length ? platzierungen(b.monatssieger) : absaetze(b.text)) + '</div>';
+    (b.monatssieger && (b.monatssieger.platz || []).length ? platzierungen(b.monatssieger, b.textFormat) : textHtml(b.text, b.textFormat)) + '</div>';
   var inhalt;
   if (!ids.length) {
     inhalt = text;
