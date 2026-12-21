@@ -50,7 +50,15 @@ export const FARBEN = {
   gruen:   { name: 'Dunkelgrün', wert: '#0a4a22' }
 };
 
-// Text mit Gestaltung: format = [{ a: 'links' | 'mitte' | 'rechts', t: [{ s, fett, farbe? }] }, …] je Zeile,
+// Schriftgrößen (Faktor zur normalen Textgröße; gleiche Werte in _werkzeug/beitraege_uebernehmen.py)
+export const SCHRIFT = {
+  klein:   { name: 'Klein', faktor: 0.8 },
+  normal:  { name: 'Normal', faktor: 1 },
+  gross:   { name: 'Groß', faktor: 1.3 },
+  riesig:  { name: 'Sehr groß', faktor: 1.7 }
+};
+
+// Text mit Gestaltung: format = [{ a: 'links' | 'mitte' | 'rechts', t: [{ s, fett, farbe?, groesse? }] }, …] je Zeile,
 // Zeile ohne Text = neuer Absatz. Ohne format wie bisher (alles fett, linksbündig).
 export function textHtml(text, format) {
   if (!Array.isArray(format) || !format.length) return absaetze(text);
@@ -62,7 +70,10 @@ export function textHtml(text, format) {
     g.zeilen.push(laeufe.map(function (l) {
       var s = esc(l.s);
       if (l.fett !== false) s = '<strong>' + s + '</strong>';
-      return l.farbe && FARBEN[l.farbe] ? '<span style="color:' + FARBEN[l.farbe].wert + '">' + s + '</span>' : s;
+      var stil = [];
+      if (FARBEN[l.farbe]) stil.push('color:' + FARBEN[l.farbe].wert);
+      if (SCHRIFT[l.groesse]) stil.push('font-size:' + SCHRIFT[l.groesse].faktor + 'em');
+      return stil.length ? '<span style="' + stil.join(';') + '">' + s + '</span>' : s;
     }).join(''));
   });
   return gruppen.map(function (x, i) {

@@ -1,8 +1,8 @@
 // Redaktion: Beiträge mit Datum, Text und Fotos anlegen, ändern, löschen (Firebase).
 // Schreiben dürfen der Admin und Redakteure (homepage_redakteure/{uid}), siehe firestore.rules.
-import { FIREBASE_KONFIG, SDK, SEITEN, beitragHtml, layoutVon, datumDeutsch, esc } from './beitraege-gemeinsam.js?v=2026122101';
-import { textEditor } from './redaktion-text.js?v=2026122101';
-import { mitgliederStarten } from './redaktion-mitglieder.js?v=2026122101';
+import { FIREBASE_KONFIG, SDK, SEITEN, beitragHtml, layoutVon, datumDeutsch, esc } from './beitraege-gemeinsam.js?v=2026122103';
+import { textEditor } from './redaktion-text.js?v=2026122103';
+import { mitgliederStarten } from './redaktion-mitglieder.js?v=2026122103';
 
 const [{ initializeApp }, fs, au] = await Promise.all([
   import(SDK + 'firebase-app.js'),

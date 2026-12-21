@@ -1,7 +1,7 @@
-// Textfeld der Redaktion mit Gestaltung: Ausrichtung, Schriftfarbe, Fettschrift.
+// Textfeld der Redaktion mit Gestaltung: Ausrichtung, Schriftgröße, Schriftfarbe, Fettschrift.
 // Gespeichert wird kein HTML, sondern eine Liste von Zeilen (siehe textHtml() in beitraege-gemeinsam.js):
-// [{ a: 'links' | 'mitte' | 'rechts', t: [{ s: 'Text', fett: true | false, farbe?: 'gelb' }] }, …]
-import { FARBEN, esc } from './beitraege-gemeinsam.js?v=2026122101';
+// [{ a: 'links' | 'mitte' | 'rechts', t: [{ s: 'Text', fett: true | false, farbe?: 'gelb', groesse?: 'gross' }] }, …]
+import { FARBEN, SCHRIFT, esc } from './beitraege-gemeinsam.js?v=2026122103';
 
 const BLOCK = /^(DIV|P|LI|UL|OL|H[1-6]|BLOCKQUOTE)$/;
 const BEFEHL = { links: 'justifyLeft', mitte: 'justifyCenter', rechts: 'justifyRight' };
@@ -23,6 +23,11 @@ export function textEditor(feld, leiste) {
       return '<button type="button" data-aus="' + a[0] + '" title="Text ' + (a[0] === 'mitte' ? 'zentriert' : a[0] + 'bündig') + '">' +
         '<i class="rte-zeichen ' + a[0] + '" aria-hidden="true"><s></s><s></s><s></s></i>' + a[1] + '</button>';
     }).join('') + '</span>' +
+    '<span class="rte-gruppe" role="group" aria-label="Schriftgröße"><span class="rte-name">Größe</span>' +
+    Object.keys(SCHRIFT).map(function (k) {
+      return '<button type="button" class="rte-groesse" data-groesse="' + k + '" title="Schriftgröße ' + esc(SCHRIFT[k].name) +
+        '" aria-label="Schriftgröße ' + esc(SCHRIFT[k].name) + '"><span style="font-size:' + SCHRIFT[k].faktor + 'em">A</span></button>';
+    }).join('') + '</span>' +
     '<span class="rte-gruppe" role="group" aria-label="Schriftfarbe"><span class="rte-name">Farbe</span>' +
     Object.keys(FARBEN).map(function (k) {
       return '<button type="button" class="rte-farbe" data-farbe="' + k + '" style="background:' + FARBEN[k].wert + '" title="' +
@@ -30,6 +35,23 @@ export function textEditor(feld, leiste) {
     }).join('') + '</span>';
 
   function leerPruefen() { feld.classList.toggle('leer', !feld.textContent.trim() && feld.querySelectorAll('br').length < 2); }
+
+  // Schriftgröße: der Browser kennt nur die Stufen 1–7. Stufe 7 dient als Marke und wird durch die echte Größe ersetzt.
+  let groesse = 'normal';
+  function basis() { return parseFloat(getComputedStyle(feld).fontSize); }
+  function groesseVon(el) {
+    const f = parseFloat(getComputedStyle(el).fontSize) / basis();
+    return Object.keys(SCHRIFT).reduce(function (a, k) {
+      return Math.abs(SCHRIFT[k].faktor - f) < Math.abs(SCHRIFT[a].faktor - f) ? k : a;
+    }, 'normal');
+  }
+  function groesseEinsetzen() {
+    feld.querySelectorAll('[style*="font-size"], font[size]').forEach(function (el) {
+      if (el.style.fontSize !== 'xxx-large' && el.getAttribute('size') !== '7') return;
+      el.removeAttribute('size');
+      el.style.fontSize = SCHRIFT[groesse].faktor * basis() + 'px';
+    });
+  }
 
   function hatFokus() {
     const s = document.getSelection();
@@ -42,6 +64,12 @@ export function textEditor(feld, leiste) {
       const an = document.queryCommandState(BEFEHL[k.dataset.aus]);
       k.classList.toggle('aktiv', an);
     });
+    const s = document.getSelection(), n = s.getRangeAt(0).startContainer;
+    // bei einer Markierung zählt deren Anfang; am Ende eines Textstücks beginnt sie erst im nächsten
+    let el = n.nodeType === 1 ? (n.childNodes[s.getRangeAt(0).startOffset] || n) : n;
+    if (el.nodeType !== 1) el = el.parentElement;
+    const g = groesseVon(el);
+    leiste.querySelectorAll('[data-groesse]').forEach(function (k) { k.classList.toggle('aktiv', k.dataset.groesse === g); });
     const f = SCHLUESSEL[rgb(document.queryCommandValue('foreColor'))];
     leiste.querySelectorAll('[data-farbe]').forEach(function (k) { k.classList.toggle('aktiv', k.dataset.farbe === f); });
   }
@@ -57,10 +85,17 @@ export function textEditor(feld, leiste) {
     if ('fett' in k.dataset) document.execCommand('bold');
     if (k.dataset.aus) document.execCommand(BEFEHL[k.dataset.aus]);
     if (k.dataset.farbe) document.execCommand('foreColor', false, FARBEN[k.dataset.farbe].wert);
+    if (k.dataset.groesse) {
+      groesse = k.dataset.groesse;
+      document.execCommand('fontSize', false, '7');
+      groesseEinsetzen();
+    }
     zustand();
+    // ohne Markierung gilt die Größe erst für den nächsten getippten Text: Knopf trotzdem schon anzeigen
+    if (k.dataset.groesse) leiste.querySelectorAll('[data-groesse]').forEach(function (x) { x.classList.toggle('aktiv', x === k); });
   });
 
-  feld.addEventListener('input', leerPruefen);
+  feld.addEventListener('input', function () { groesseEinsetzen(); leerPruefen(); });
   // Kursiv/Unterstrichen gibt es hier nicht (Strg+I, Strg+U)
   feld.addEventListener('beforeinput', function (e) {
     if (e.inputType === 'formatItalic' || e.inputType === 'formatUnderline') e.preventDefault();
@@ -95,8 +130,10 @@ export function textEditor(feld, leiste) {
           const lauf = { s: s, fett: Number(stil.fontWeight) >= 600 };
           const f = SCHLUESSEL[rgb(stil.color)];
           if (f && f !== 'weiss') lauf.farbe = f;
+          const g = groesseVon(el);
+          if (g !== 'normal') lauf.groesse = g;
           const vor = z.t[z.t.length - 1];
-          if (vor && vor.fett === lauf.fett && vor.farbe === lauf.farbe) vor.s += s; else z.t.push(lauf);
+          if (vor && vor.fett === lauf.fett && vor.farbe === lauf.farbe && vor.groesse === lauf.groesse) vor.s += s; else z.t.push(lauf);
         });
         return;
       }
@@ -129,7 +166,7 @@ export function textEditor(feld, leiste) {
     format: function () {
       const zeilen = lesen();
       const besonders = zeilen.some(function (x) {
-        return x.t.length && (x.a !== 'links' || x.t.some(function (l) { return !l.fett || l.farbe; }));
+        return x.t.length && (x.a !== 'links' || x.t.some(function (l) { return !l.fett || l.farbe || l.groesse; }));
       });
       return besonders ? zeilen : null;
     },
@@ -138,7 +175,8 @@ export function textEditor(feld, leiste) {
         : String(text || '').replace(/\r/g, '').split('\n').map(function (s) { return { a: 'links', t: s ? [{ s: s, fett: true }] : [] }; });
       feld.innerHTML = zeilen.map(function (x) {
         const inhalt = (x.t || []).map(function (l) {
-          const stil = (l.fett === false ? 'font-weight:400;' : '') + (FARBEN[l.farbe] ? 'color:' + FARBEN[l.farbe].wert : '');
+          const stil = (l.fett === false ? 'font-weight:400;' : '') + (FARBEN[l.farbe] ? 'color:' + FARBEN[l.farbe].wert + ';' : '') +
+            (SCHRIFT[l.groesse] ? 'font-size:' + SCHRIFT[l.groesse].faktor + 'em' : '');
           return stil ? '<span style="' + stil + '">' + esc(l.s) + '</span>' : esc(l.s);
         }).join('');
         const a = CSS_AUSRICHTUNG[x.a];
