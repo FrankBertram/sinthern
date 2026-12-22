@@ -4,7 +4,10 @@
 //  - Seite „Vereinsgeschichte": neue Zeile in der Clubmeister-Liste (p.cm-zeile[data-jahr])
 // Feste Einträge (monatssieger-daten.js, clubmeister-daten.js, vereinsgeschichte.html) haben Vorrang;
 // dorthin schreibt _werkzeug/beitraege_uebernehmen.py die Firebase-Einträge 3–4× im Jahr.
-import { FIREBASE_KONFIG, SDK, esc } from './beitraege-gemeinsam.js';
+import { FIREBASE_KONFIG, SDK, esc, textHtml } from './beitraege-gemeinsam.js?v=2026122103';
+
+// feste Texte aus der Redaktion (homepage_texte/{id}); gleiche Liste in js/redaktion-texte.js
+const FESTE_TEXTE = { mitgliederentwicklung: '.mg-text .text' };
 
 function pkt(n) { return Number(n || 0).toLocaleString('de-DE'); }
 
@@ -39,6 +42,15 @@ async function start() {
       if (d.exists()) window.mgMitspielerAbgleich((d.data() || {}).Mitspieler || []);
     }).catch(function (err) { console.warn('Mitspielerliste nicht geladen:', err); });
   }
+  // feste Texte, die in der Redaktion geändert wurden (sonst bleibt der Text aus dem HTML)
+  Object.keys(FESTE_TEXTE).forEach(function (id) {
+    const stelle = document.querySelector(FESTE_TEXTE[id]);
+    if (!stelle) return;
+    fs.getDoc(fs.doc(db, 'homepage_texte', id)).then(function (d) {
+      const t = d.exists() ? d.data() : null;
+      if (t && String(t.text || '').trim()) stelle.innerHTML = textHtml(t.text, t.textFormat);
+    }).catch(function (err) { console.warn('Text ' + id + ' nicht geladen:', err); });
+  });
   // Seite „Mitglieder": Steckbriefe aus der Redaktion (homepage_mitglieder) samt Fotos
   if (window.mgRedaktionAbgleich) {
     fs.getDocs(fs.collection(db, 'homepage_mitglieder')).then(async function (s) {

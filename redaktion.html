@@ -6,7 +6,7 @@
 <title>Redaktion | 1. Sintherner Skatclub 1992 e.V.</title>
 <meta name="robots" content="noindex">
 <link rel="icon" href="bilder/skatlogo.png">
-<link rel="stylesheet" href="css/style.css?v=2026122102">
+<link rel="stylesheet" href="css/style.css?v=2026122201">
 </head>
 <body>
 <a class="skip" href="#inhalt">Zum Inhalt springen</a>
@@ -49,6 +49,7 @@
 <div class="red-reiter" role="tablist">
 <button type="button" role="tab" class="aktiv" aria-selected="true" data-teil="redTeilBeitraege">📝 Beiträge</button>
 <button type="button" role="tab" aria-selected="false" data-teil="redTeilMitglieder">👥 Mitglieder</button>
+<button type="button" role="tab" aria-selected="false" data-teil="redTeilTexte">📄 Feste Texte</button>
 </div>
 <div id="redTeilBeitraege">
 <form id="redFormular" class="red-formular" onsubmit="return false">
@@ -69,7 +70,7 @@
 <div class="red-feld"><span id="redTextLabel">Text</span>
 <div id="redTextLeiste" class="rte-leiste" role="toolbar" aria-label="Text gestalten"></div>
 <div id="redText" class="rte-feld leer" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="redTextLabel" data-platzhalter="Leerzeile = neuer Absatz"></div>
-<small class="rte-hilfe">Text markieren, dann oben Fett, Ausrichtung oder Farbe anklicken.</small></div>
+<small class="rte-hilfe">Text markieren, dann oben Fett, Ausrichtung, Größe oder Farbe anklicken.</small></div>
 <div class="red-feld"><span>Fotos</span>
 <div id="redFotos" class="red-fotos"></div>
 <button type="button" id="redFotoWahl" class="red-knopf">📷 Foto hinzufügen</button>
@@ -141,6 +142,25 @@
 </dialog>
 </div>
 
+<div id="redTeilTexte" hidden>
+<form class="red-formular" onsubmit="return false">
+<h2>Feste Texte der Homepage</h2>
+<label>Welcher Text?<select id="ftWahl"></select></label>
+<p id="ftStand" class="red-klein"></p>
+<div class="red-feld"><span id="ftTextLabel">Text</span>
+<div id="ftLeiste" class="rte-leiste" role="toolbar" aria-label="Text gestalten"></div>
+<div id="ftText" class="rte-feld rte-gross leer" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="ftTextLabel" data-platzhalter="Leerzeile = neuer Absatz"></div>
+<small class="rte-hilfe">Text markieren, dann oben Fett, Ausrichtung, Größe oder Farbe anklicken. Leerzeile = neuer Absatz.</small></div>
+<p id="ftMeldung" class="red-meldung" hidden></p>
+<div class="red-knoepfe">
+<button type="button" id="ftVorschauKnopf" class="red-knopf">Vorschau</button>
+<button type="button" id="ftSpeichern" class="red-knopf gross">Speichern</button>
+<button type="button" id="ftZurueck" class="red-knopf" hidden>Ursprünglichen Text wiederherstellen</button>
+</div>
+</form>
+<div id="ftVorschau" class="red-vorschau"></div>
+</div>
+
 <div id="redAdmin" hidden>
 <h2>Redakteure freischalten</h2>
 <ul id="redRedakteure" class="red-redakteure"></ul>
@@ -160,6 +180,6 @@
 <div class="lb" hidden><button class="lb-zu" aria-label="Schließen">&times;</button><button class="lb-vor lb-zurueck" aria-label="Vorheriges Bild">&#10094;</button><img alt=""><button class="lb-vor lb-weiter" aria-label="Nächstes Bild">&#10095;</button></div>
 <script src="js/main.js?v=2026112709"></script>
 <script src="js/mitglieder-daten.js?v=2026121701"></script>
-<script type="module" src="js/redaktion.js?v=2026122101"></script>
+<script type="module" src="js/redaktion.js?v=2026122201"></script>
 </body>
 </html>

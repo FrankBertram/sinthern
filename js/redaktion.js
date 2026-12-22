@@ -3,6 +3,7 @@
 import { FIREBASE_KONFIG, SDK, SEITEN, beitragHtml, layoutVon, datumDeutsch, esc } from './beitraege-gemeinsam.js?v=2026122103';
 import { textEditor } from './redaktion-text.js?v=2026122103';
 import { mitgliederStarten } from './redaktion-mitglieder.js?v=2026122103';
+import { texteStarten } from './redaktion-texte.js?v=2026122201';
 
 const [{ initializeApp }, fs, au] = await Promise.all([
   import(SDK + 'firebase-app.js'),
@@ -63,9 +64,10 @@ au.onAuthStateChanged(auth, async function (u) {
   ladeListe();
   if (u.uid === ADMIN_UID) ladeRedakteure();
   if (!$('redTeilMitglieder').hidden) mitgliederStarten({ db: db, fs: fs, nutzer: u });
+  if (!$('redTeilTexte').hidden) texteStarten({ db: db, fs: fs, nutzer: u });
 });
 
-// ---------- Reiter: Beiträge | Mitglieder ----------
+// ---------- Reiter: Beiträge | Mitglieder | Feste Texte ----------
 document.querySelectorAll('.red-reiter [data-teil]').forEach(function (knopf) {
   knopf.addEventListener('click', function () {
     document.querySelectorAll('.red-reiter [data-teil]').forEach(function (k) {
@@ -75,6 +77,7 @@ document.querySelectorAll('.red-reiter [data-teil]').forEach(function (knopf) {
       $(k.dataset.teil).hidden = !an;
     });
     if (knopf.dataset.teil === 'redTeilMitglieder' && nutzer) mitgliederStarten({ db: db, fs: fs, nutzer: nutzer });
+    if (knopf.dataset.teil === 'redTeilTexte' && nutzer) texteStarten({ db: db, fs: fs, nutzer: nutzer });
   });
 });
 
