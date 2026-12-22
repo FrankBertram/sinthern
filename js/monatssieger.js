@@ -1,10 +1,12 @@
-// Seite „Monatssieger": Jahresleiste rechts, 4x3-Raster der Monate
+// Seite „Clubmeister/Monatssieger": Jahresleiste rechts, 4x3-Raster der Monate;
+// letzter Knopf „1992–2021": Clubmeister der Jahre vor den Monatssiegern als Tabelle (js/clubmeister-daten.js)
 (function () {
   var DATEN = window.MONATSSIEGER || {};
   var MONATE = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August',
     'September', 'Oktober', 'November', 'Dezember'];
   var jahre = [];
-  var festgelegt = /^#\d{4}$/.test(location.hash); // Jahr per Link oder Klick gewählt
+  var ALT = 'alt';   // Knopf und Sprungziel #alt für die älteren Clubmeister
+  var festgelegt = /^#(\d{4}|alt)$/.test(location.hash); // Jahr per Link oder Klick gewählt
   var raster = document.getElementById('msRaster');
   var leiste = document.getElementById('msJahre');
   var titel = document.getElementById('msTitel');
@@ -61,9 +63,38 @@
       '</article>';
   }
 
+  // Clubmeister vor dem ersten Jahr mit Monatssiegern
+  function altJahre() {
+    var CM = window.CLUBMEISTER || {}, erstes = jahre[jahre.length - 1];
+    var j = Object.keys(CM).map(Number).filter(function (x) { return x < erstes; });
+    if (!j.length) return [];
+    var liste = [];
+    for (var x = Math.max.apply(null, j); x >= Math.min.apply(null, j); x--) liste.push(x);
+    return liste;
+  }
+  function altName(liste) { return liste[liste.length - 1] + '–' + liste[0]; }
+  function zeigeAlt() {
+    var CM = window.CLUBMEISTER || {}, liste = altJahre();
+    titel.textContent = 'Clubmeister ' + altName(liste);
+    raster.innerHTML = '<div class="ms-alt"><table class="ms-alt-tabelle"><thead><tr><th>Jahr</th><th>Clubmeister</th><th>2. Platz</th><th>3. Platz</th></tr></thead><tbody>' +
+      liste.map(function (j) {
+        var p = CM[j];
+        if (!p) return '<tr class="ms-alt-kein"><td>' + j + '</td><td colspan="3">' + (j === 2020 ? 'Keine Clubmeisterschaft (Corona)' : 'Keine Angaben') + '</td></tr>';
+        return '<tr><td>' + j + '</td>' + [0, 1, 2].map(function (i) { return '<td>' + esc(p[i] || '') + '</td>'; }).join('') + '</tr>';
+      }).join('') + '</tbody></table>' +
+      '<p class="ms-alt-hinweis">Monatssieger sind erst ab ' + jahre[jahre.length - 1] + ' erfasst.</p></div>';
+    Array.prototype.forEach.call(leiste.querySelectorAll('button'), function (b) {
+      var aktiv = b.dataset.jahr === ALT;
+      b.classList.toggle('aktiv', aktiv);
+      b.setAttribute('aria-pressed', aktiv ? 'true' : 'false');
+    });
+    if (location.hash !== '#' + ALT) history.replaceState(null, '', '#' + ALT);
+  }
+
   function zeige(jahr) {
+    if (jahr === ALT && altJahre().length) return zeigeAlt();
     if (jahre.indexOf(jahr) < 0) jahr = jahre[0];
-    titel.textContent = 'Monatssieger ' + jahr;
+    titel.innerHTML = 'Clubmeister/<wbr>Monatssieger ' + jahr;  // <wbr>: Umbruch nach / auf dem Handy
     // Neueste zuerst (Dezember = Clubmeister … Januar); Monate ohne Eintrag werden nicht angezeigt
     var monate = [];
     for (var m = 12; m >= 1; m--) {
@@ -83,20 +114,24 @@
     leiste.innerHTML = jahre.map(function (j) {
       return '<button type="button" data-jahr="' + j + '">' + j + '</button>';
     }).join('');
+    var alt = altJahre();
+    if (alt.length) leiste.innerHTML += '<button type="button" data-jahr="' + ALT + '" class="ms-alt-knopf" title="Clubmeister ' +
+      altName(alt) + '">' + altName(alt) + '</button>';
   }
   leisteAufbauen();
   leiste.addEventListener('click', function (e) {
     var b = e.target.closest('button');
-    if (b) { festgelegt = true; zeige(Number(b.dataset.jahr)); }
+    if (b) { festgelegt = true; zeige(b.dataset.jahr === ALT ? ALT : Number(b.dataset.jahr)); }
   });
 
   // Monatssieger aus der Redaktion (Firebase, js/monatssieger-firebase.js) ergänzen
+  function ausHash() { var h = location.hash.slice(1); return h === ALT ? ALT : Number(h); }
   window.msNeuZeichnen = function () {
-    var aktuell = Number(location.hash.slice(1));
+    var aktuell = ausHash();
     leisteAufbauen();
     zeige(festgelegt && aktuell ? aktuell : jahre[0]);
   };
-  window.addEventListener('hashchange', function () { zeige(Number(location.hash.slice(1))); });
+  window.addEventListener('hashchange', function () { zeige(ausHash()); });
 
-  zeige(Number(location.hash.slice(1)) || jahre[0]);
+  zeige(ausHash() || jahre[0]);
 })();

@@ -2,7 +2,7 @@
 // einsortiert nach Datum unter der passenden Jahresüberschrift; in der Chronik im passenden Jahr.
 // Beiträge, die schon fest in der Seite stehen (<article id="b-…">, übernommen mit
 // _werkzeug/beitraege_uebernehmen.py), werden nicht doppelt angezeigt.
-import { FIREBASE_KONFIG, SDK, SEITEN, beitragHtml } from './beitraege-gemeinsam.js?v=2026122103';
+import { FIREBASE_KONFIG, SDK, SEITEN, beitragHtml, clubmeisterErgaenzen } from './beitraege-gemeinsam.js?v=2026122203';
 
 const seite = (location.pathname.split('/').pop() || 'index.html').replace(/\.html$/, '') || 'index';
 const istChronik = seite === 'chronik';
@@ -122,14 +122,24 @@ async function start() {
   const relevant = istChronik
     ? Object.keys(SEITEN).filter(function (s) { return SEITEN[s].chronik; })
     : (SEITEN[seite] ? [seite] : []);
-  if (!relevant.length) return;
+  // Seiten mit der Liste „Clubmeister seit 1992" brauchen auch die Clubmeister aus der Redaktion
+  // (Monatssieger Dezember, gespeichert unter int-spielbetrieb)
+  const mitClubmeister = !!document.querySelector('p.cm-zeile[data-jahr]');
+  const abfrage = mitClubmeister && relevant.indexOf('int-spielbetrieb') < 0 ? relevant.concat('int-spielbetrieb') : relevant;
+  if (!abfrage.length) return;
   const [{ initializeApp }, fs] = await Promise.all([
     import(SDK + 'firebase-app.js'),
     import(SDK + 'firebase-firestore-lite.js')
   ]);
   const db = fs.getFirestore(initializeApp(FIREBASE_KONFIG));
-  const snap = await fs.getDocs(fs.query(fs.collection(db, 'homepage_beitraege'), fs.where('seite', 'in', relevant)));
-  const liste = snap.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
+  const snap = await fs.getDocs(fs.query(fs.collection(db, 'homepage_beitraege'), fs.where('seite', 'in', abfrage)));
+  const alle = snap.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
+  if (mitClubmeister) alle.forEach(function (b) {
+    const ms = b.monatssieger;
+    if (ms && Number(ms.monat) === 12 && (ms.platz || []).length) clubmeisterErgaenzen(Number(ms.jahr), ms.platz);
+  });
+  const liste = alle.filter(function (b) { return relevant.indexOf(b.seite) >= 0; });
+  if (!liste.length) return;
   zeigeBeitraege(liste);
   bilderBeobachten(document, async function (id) {
     const d = await fs.getDoc(fs.doc(db, 'homepage_bilder', id));

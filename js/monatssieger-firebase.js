@@ -1,31 +1,14 @@
 // Monatssieger und Clubmeister aus der Redaktion (Firebase) ergänzen:
 //  - Seite „Monatssieger": Kacheln (window.msNeuZeichnen)
 //  - Seite „Mitglieder": Monatssiege und Clubmeister in den Steckbriefen (window.mgNeuZeichnen)
-//  - Seite „Vereinsgeschichte": neue Zeile in der Clubmeister-Liste (p.cm-zeile[data-jahr])
+//  - Seite „Vereinsgeschichte": neue Zeile in der Clubmeister-Liste (p.cm-zeile[data-jahr], wie Archiv,
+//    Int_Spielbetrieb und Chronik – dort ergänzt js/beitraege.js)
 // Feste Einträge (monatssieger-daten.js, clubmeister-daten.js, vereinsgeschichte.html) haben Vorrang;
 // dorthin schreibt _werkzeug/beitraege_uebernehmen.py die Firebase-Einträge 3–4× im Jahr.
-import { FIREBASE_KONFIG, SDK, esc, textHtml } from './beitraege-gemeinsam.js?v=2026122103';
+import { FIREBASE_KONFIG, SDK, textHtml, clubmeisterErgaenzen } from './beitraege-gemeinsam.js?v=2026122203';
 
 // feste Texte aus der Redaktion (homepage_texte/{id}); gleiche Liste in js/redaktion-texte.js
 const FESTE_TEXTE = { mitgliederentwicklung: '.mg-text .text' };
-
-function pkt(n) { return Number(n || 0).toLocaleString('de-DE'); }
-
-// Zeile wie in der Vereinsgeschichte: „2026 Kurt Langer 31.357 Pkt., Frank Bertram 29.549 Pkt., …"
-export function clubmeisterZeile(jahr, platz) {
-  return jahr + ' ' + platz.map(function (p) { return p.name + ' ' + pkt(p.punkte) + ' Pkt.'; }).join(', ');
-}
-
-function inVereinsgeschichte(jahr, platz) {
-  const zeilen = Array.from(document.querySelectorAll('p.cm-zeile[data-jahr]'));
-  if (!zeilen.length || zeilen.some(function (z) { return Number(z.dataset.jahr) === jahr; })) return;
-  const p = document.createElement('p');
-  p.className = 'cm-zeile';
-  p.dataset.jahr = jahr;
-  p.innerHTML = '<strong>' + esc(clubmeisterZeile(jahr, platz)) + '</strong>';
-  const spaeter = zeilen.find(function (z) { return Number(z.dataset.jahr) > jahr; });
-  if (spaeter) spaeter.before(p); else zeilen[zeilen.length - 1].after(p);
-}
 
 async function start() {
   const MS = window.MONATSSIEGER = window.MONATSSIEGER || {};
@@ -77,7 +60,7 @@ async function start() {
     const jahr = Number(ms.jahr), monat = Number(ms.monat);
     if (monat === 12) {
       if (!CM[jahr]) CM[jahr] = ms.platz.map(function (p) { return p.name; });
-      inVereinsgeschichte(jahr, ms.platz);
+      clubmeisterErgaenzen(jahr, ms.platz);
     }
     MS[jahr] = MS[jahr] || {};
     const fest = MS[jahr][monat];

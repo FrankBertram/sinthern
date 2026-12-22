@@ -58,6 +58,24 @@ export const SCHRIFT = {
   riesig:  { name: 'Sehr groß', faktor: 1.7 }
 };
 
+// Zeile wie die festen Einträge: „2026 Peter Schwarz, Kai Faßbender, Norbert Bleckmann"
+export function clubmeisterZeile(jahr, platz) {
+  return jahr + ' ' + platz.map(function (p) { return p.name; }).join(', ');
+}
+
+// Clubmeister-Liste „Clubmeister seit 1992" (Vereinsgeschichte, Archiv, Int_Spielbetrieb, Chronik):
+// Jahr aus der Redaktion anhängen, wenn es noch keine feste Zeile p.cm-zeile[data-jahr] dafür gibt
+export function clubmeisterErgaenzen(jahr, platz) {
+  const zeilen = Array.from(document.querySelectorAll('p.cm-zeile[data-jahr]'));
+  if (!zeilen.length || zeilen.some(function (z) { return Number(z.dataset.jahr) === jahr; })) return;
+  const p = document.createElement('p');
+  p.className = 'cm-zeile';
+  p.dataset.jahr = jahr;
+  p.innerHTML = '<strong>' + esc(clubmeisterZeile(jahr, platz)) + '</strong>';
+  const spaeter = zeilen.find(function (z) { return Number(z.dataset.jahr) > jahr; });
+  if (spaeter) spaeter.before(p); else zeilen[zeilen.length - 1].after(p);
+}
+
 // Text mit Gestaltung: format = [{ a: 'links' | 'mitte' | 'rechts', t: [{ s, fett, farbe?, groesse? }] }, …] je Zeile,
 // Zeile ohne Text = neuer Absatz. Ohne format wie bisher (alles fett, linksbündig).
 export function textHtml(text, format) {
